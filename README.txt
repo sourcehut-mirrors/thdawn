@@ -215,7 +215,7 @@ aforementioned licenses, by cloning it from https://git.sr.ht/~williewillus/thda
 | 8. Changelog    |
 +-----------------+
 
-* 2026/11/20: Private demo v0.91
+* 2026/11/21: Private demo v0.91
   * Replays incompatible!
   * Fix linux build not having version info
   * Add playtesters to credits
@@ -231,11 +231,14 @@ aforementioned licenses, by cloning it from https://git.sr.ht/~williewillus/thda
     version
   * Add warning lines to Doremi's second nonspell and first phase of the survival
   * Add circle hints to the survival before the heart pattern changes
-  * Add support for resizing the window in the settings
+  * Add support for resizing the window and borderless fullscreen in the settings
   * Nerf ending small fairy fans
   * Slightly nerf health of "Harukaze Cherry Blossoms"
   * Adjust chapter 7 heart rings to encourage macroing more
   * Add revenge bullets to chapter 9 big fairies to fill the gap in time to the next
     chapter
   * Prevent midboss spell 2 from pinning the player against the edges of the field
+    (stopgap solution)
+  * Add unique spell card cut-in animations per character
+  * Implement proper spell cut-in for trio spells
 * 2026/11/16: Private demo v0.90

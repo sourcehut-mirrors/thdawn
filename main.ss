@@ -4503,8 +4503,8 @@
 			  [(boss-doremi) 300.0]
 			  [(boss-hazuki) (lerp 300.0 225.0 (/ elapsed-frames 120))]
 			  [(boss-aiko)
-			   (if (fx< elapsed-frames 30)
-				   (lerp 350.0 300.0 (/ elapsed-frames 30))
+			   (if (fx< elapsed-frames 20)
+				   (lerp 350.0 300.0 (/ elapsed-frames 20))
 				   300.0)])]
 		 [y (case (enm-type spellcaster)
 			  [(boss-doremi) (inexact (lerp (+ 250 playfield-min-render-y)
