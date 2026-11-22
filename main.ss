@@ -73,6 +73,7 @@
 (define doremi-color #xff69fcff) ;; or #xff7fbcff ?
 (define aiko-color #x00ffffff)
 (define hazuki-color #xffa500ff)
+(define group-color #xffd700ff)
 
 (include "keyconsts.ss")
 (define (key-name k)
@@ -1491,26 +1492,38 @@
 (define (playdata-draw-spellhist self textures fonts)
   (define bubblegum (fontbundle-bubblegum20 fonts))
   (define cabin (fontbundle-cabin20 fonts))
+  (define history (assqdr 'spell-history play-data))
   (let loop ([i 0]
 			 [y 90.0])
-	(let*-values ([(history)
-				   (vnth (assqdr 'spell-history play-data) i)]
+	(let*-values ([(history) (vnth history i)]
+				  [(spell) (vnth spells i)]
 				  [(history-str) (format "~2,'0d / ~2,'0d"
 										 (car history) (cdr history))]
+				  [(color)
+				   (if (zero? (cdr history))
+					   -1
+					   (case i
+						 [(0 1) doremi-color]
+						 [(10) group-color]
+						 [else (case (spell-descriptor-bgid spell)
+								 [(doremi) doremi-color]
+								 [(hazuki) hazuki-color]
+								 [(aiko) aiko-color]
+								 [(group) group-color])]))]
 				  [(name)
 				   (if (zero? (cdr history))
 					   "???"
-					   (spell-descriptor-name (vnth spells i)))]
+					   (spell-descriptor-name spell))]
 				  [(_ height)
 				   (raylib:measure-text-ex bubblegum name 20.0 0.0)]
 				  [(hwidth _)
 				   (raylib:measure-text-ex cabin history-str 20.0 0.0)])
 	  (raylib:draw-text-ex bubblegum name
-						   40.0 y 20.0 0.0 -1)
+						   40.0 y 20.0 0.0 color)
 	  (raylib:draw-text-ex cabin history-str
 						   ;; screenwidth - to box - within box - text width
 						   (fl- 640.0 20.0 20.0 hwidth)
-						   y 20.0 0.0 -1)
+						   y 20.0 0.0 color)
 	  (when (< i (sub1 (vlen spells)))
 		(loop (add1 i) (+ y height))))))
 (define (draw-scores fonts score-entries selected)

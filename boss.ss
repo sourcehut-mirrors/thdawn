@@ -15,9 +15,9 @@
 (define (base-healthbars)
   (vector
    ;; final
-   (make-healthbar 4 1 #xffd700ff #xdaa520ff)
+   (make-healthbar 4 1 group-color #xdaa520ff)
    ;; survival
-   (make-healthbar 4 1 #xffd700ff #xdaa520ff)
+   (make-healthbar 4 1 group-color #xdaa520ff)
    ;; aiko sp2
    (make-healthbar 4 1 aiko-color #x008b8bff)
    ;; hazuki sp2
@@ -25,7 +25,7 @@
    ;; doremi sp2
    (make-healthbar 4 1 doremi-color #xba55d3ff)
    ;; group sp2
-   (make-healthbar 4 1 #xffd700ff #xdaa520ff)
+   (make-healthbar 4 1 group-color #xdaa520ff)
    ;; aiko sp1
    (make-healthbar 4 1 aiko-color #x008b8bff)
    ;; hazuki sp1
@@ -33,7 +33,7 @@
    ;; doremi sp1
    (make-healthbar 4 1 doremi-color #xba55d3ff)
    ;; group sp1
-   (make-healthbar 25 0 #xffd700ff #xdaa520ff)))
+   (make-healthbar 25 0 group-color #xdaa520ff)))
 
 (define (group-non1 task doremi hazuki aiko)
   (define bossinfo (enm-extras doremi))
