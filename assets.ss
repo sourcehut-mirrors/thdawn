@@ -143,7 +143,8 @@
    spellbg-aiko spellbg-group spellbg-doremi spellbg-hazuki
    bosstitle-flowers creditsbg titlecard
    portrait-reimu portrait-doremi portrait-hazuki portrait-aiko
-   sprite-doremi sprite-hazuki sprite-aiko)
+   sprite-doremi sprite-hazuki sprite-aiko
+   logo-square)
   (sealed #t))
 (define (load-textures)
   (define (ltex file)
@@ -170,7 +171,8 @@
 					 "specialstage2.png"
 					 "portrait_reimu.png" "portrait_doremi.png"
 					 "portrait_hazuki.png" "portrait_aiko.png"
-					 "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"))))
+					 "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"
+					 "logo_square.png"))))
   (for-each
    (λ (txname) (raylib:gen-texture-mipmaps (txname ret)))
    (list txbundle-portrait-reimu txbundle-portrait-doremi

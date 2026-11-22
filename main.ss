@@ -4927,6 +4927,11 @@
 	  (draw-sprite textures 'bomb-two-thirds
 				   (+ start-x (* 16.0 whole-bombs)) y -1)]))
 
+  (raylib:draw-texture-pro
+   (txbundle-logo-square textures)
+   (make-rectangle 0.0 0.0 250.0 250.0)
+   (make-rectangle 452.5 280.0 150.0 150.0)
+   v2zero 0.0 -1)
   (when show-hitboxes
 	(raylib:draw-text (format "SPLED: ~d of [0, ~d]" spline-editor-selected-position
 							  (sub1 (vlen spline-editor-positions)))
@@ -4948,11 +4953,11 @@
 	(raylib:draw-text (format "TASK: ~d" (task-count))
 					  440 375 18 -1)
 	(raylib:draw-text (format "X: ~,2f / Y: ~,2f" player-x player-y)
-					  440 400 18 -1))
-  (raylib:draw-text (format "MEM: ~,2f MiB"
-							(/ (bytes-allocated)
-							   (* 1024.0 1024.0)))
-					440 425 18 -1)
+					  440 400 18 -1)
+	(raylib:draw-text (format "MEM: ~,2f MiB"
+							  (/ (bytes-allocated)
+								 (* 1024.0 1024.0)))
+					  440 425 18 -1))
   (raylib:draw-text (format "FT: ~,5f ms" (fl* 1000.0 frame-time-ema))
 					440 450 18 -1)
 
