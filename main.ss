@@ -3704,8 +3704,8 @@
 		  spawn-drops)
 	  ((if failed spell-descriptor-failed-drops spell-descriptor-drops)
 	   (vnth spells (bossinfo-active-spell-id bossinfo)))
-	  (if (= spid 10) middle-boss-x (ex enm))
-	  (if (= spid 10) middle-boss-y (ey enm)))
+	  (if (memq spid '(6 10)) middle-boss-x (ex enm))
+	  (if (memq spid '(6 10)) middle-boss-y (ey enm)))
 	 (raylib:play-sound (sebundle-shoot0 sounds))
 	 (when timeout-fail
 	   (raylib:play-sound (sebundle-laugh sounds)))
