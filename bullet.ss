@@ -94,7 +94,7 @@
 						 ret
 						 type
 						 (make-blttype type family preimg-sprite
-									   20.0 2.0
+									   30.0 hit-radius ;; preimg-end-size
 									   hit-radius)))
 					  colors))])
 	(make-family 'small-star basic-colors-str 3.7)
@@ -332,15 +332,16 @@
 				 (fxnegative? livetime))
 			(let* ([preimg-begin (blttype-preimg-begin-size bt)]
 				   [preimg-end (blttype-preimg-end-size bt)]
-				   ;; reversed because the factor is negative
-				   [radius (lerp preimg-end preimg-begin
-								 (fl/ (fx2fl livetime)
-									  (fx2fl (bullet-initial-livetime bullet))))])
+				   [t (fl/ (fx2fl livetime)
+						   (fx2fl (bullet-initial-livetime bullet)))]
+				   ;; these are reversed because the factor is negative
+				   [alpha (eround (lerp 255 191 t))]
+				   [radius (lerp preimg-end preimg-begin t)])
 			  (draw-sprite-pro
 			   textures (blttype-preimg-sprite bt)
 			   (make-rectangle (fl- render-x radius) (fl- render-y radius)
 							   (fl* 2.0 radius) (fl* 2.0 radius))
-			   -1))
+			   (fxior #xffffff00 alpha)))
 			(let ()
 			  (case (bullet-family type)
 				;; basic
