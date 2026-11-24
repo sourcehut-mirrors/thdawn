@@ -2180,6 +2180,18 @@
 
 
 (define (aiko-sp2-ball-ctrl msg-box ball-killing-blow-box aiko task blt)
+  (define bounce-timestamps '())
+  (define (trigger-bounce-stopgap?)
+	;; if there are more than 10 wall bounces within the last second
+	(->> bounce-timestamps
+		 (filter (λ (time) (fx<= (fx- frames time) 60)))
+		 (length)
+		 (fx< 10)))
+  (define (imperative-exit)
+	;; hacky imperative return to stop doing further processing
+	;; we won't resume anymore because we canceled the bullet
+	(cancel-bullet blt #t)
+	(yield))
   (let loop ([state 'stop]
 			 [facing 0.0]
 			 [speed 0.0]
@@ -2189,16 +2201,16 @@
 		(set-box! msg-box #f)
 		(record-case msg
 		  [(stop) ()
+		   (set! bounce-timestamps '())
 		   (loop 'stop 0.0 0.0 0)]
 		  [(attach) ()
+		   (set! bounce-timestamps '())
 		   (loop 'attach 0.0 0.0 0)]
 		  [(move) (facing speed)
 		   (loop 'move facing speed 0)])))
 
 	(case state
 	  [(stop)
-	   (unless aiko
-		 (cancel-bullet blt #t))
 	   (yield)
 	   (loop state facing speed 0)]
 	  [(attach)
@@ -2208,6 +2220,7 @@
 	   (loop state facing speed 0)]
 	  [(move)
 	   (when (flnegative? speed)
+		 (set! bounce-timestamps '())
 		 (loop 'stop 0.0 0.0 0))
 	   (let ([ox (bx blt)]
 			 [oy (by blt)])
@@ -2216,10 +2229,7 @@
 
 		 (when (> (by blt) (+ playfield-max-y 10))
 		   (damage-player)
-		   (cancel-bullet blt #t)
-		   ;; hacky imperative return to stop doing further processing
-		   ;; we won't resume anymore because we canceled the bullet
-		   (yield))
+		   (imperative-exit))
 
 		 ;; collide with player
 		 (let ([dx (fl- (bx blt) player-x)]
@@ -2270,6 +2280,9 @@
 		   (bullet-x-set! blt nx)
 		   (bullet-y-set! blt ny)
 		   (when (not (epsilon-equal new-facing facing))
+			 (when (trigger-bounce-stopgap?)
+			   (imperative-exit))
+			 (set! bounce-timestamps (cons frames bounce-timestamps))
 			 (let ([consume (λ (low layer in-layer speed facing)
 							  (raylib:play-sound (sebundle-bell sounds))
 							  (spawn-bullet

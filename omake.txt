@@ -572,8 +572,10 @@ resulting code would probably make my Physical Simulation professor quite sad (s
 Dr. Vouga), but it was the cleanest I could get without spending a ton of time either
 binding to a physics library or writing a lot more code to make it more accurate. There's
 some rare edge cases where the ball will get stuck in the wall and produce a ton of stars,
-but I haven't managed to figure out why that happens, so if it does, just accept it with a
-smile and press the Bomb key ^^;
+but I haven't managed to figure out why that happens, so if it does, the ball will just
+cancel itself and Aiko will spawn a new one ^^;
+
+Just think of it like calling the operator to unstick a stuck pinball in a machine (?)
 
 This spell is quite chaotic at first and will be pretty challenging for less experienced
 players. Some hints:
