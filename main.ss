@@ -2540,7 +2540,7 @@
 	 (make-spell-descriptor "Witch Sign \"Fairy Kaleidoscope\""
 							4200 25000 3000000 'group life-frag life-frag-fail)
 	 (make-spell-descriptor "Gourmet Sign \"Steak Desire Eater\""
-							2700 10000 3000000 'doremi std std-fail)
+							2700 20000 3000000 'doremi std std-fail)
 	 (make-spell-descriptor "Paranormal Sign \"Hazuki's Ghostbusting Challenge\""
 							3000 9000 3000000 'hazuki life-frag std-fail)
 	 (make-spell-descriptor "Athletic Sign \"Aiko's Pinball Penalty Shootout\""
