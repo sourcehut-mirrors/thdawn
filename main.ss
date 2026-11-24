@@ -4943,7 +4943,7 @@
   (raylib:draw-texture-pro
    (txbundle-logo-square textures)
    (make-rectangle 0.0 0.0 250.0 250.0)
-   (make-rectangle 452.5 280.0 150.0 150.0)
+   (make-rectangle 465.5 310.0 125.0 125.0)
    v2zero 0.0 -1)
   (when show-hitboxes
 	(raylib:draw-text (format "SPLED: ~d of [0, ~d]" spline-editor-selected-position
