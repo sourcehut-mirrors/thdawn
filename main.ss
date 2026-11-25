@@ -1013,7 +1013,7 @@
 	 ("Music:                   MAHO-Dou")
 	 ("Programming:         williewillus")
 	 ("Story:               williewillus")
-	 ("Portraits:           williewillus")
+	 ("Portraits & Icon:    williewillus")
 	 ("Boss Sprites:                TODO")
 	 (h2 . ("External Asset Creators"))
 	 ("Enjl (Stage Background)"
@@ -5378,6 +5378,9 @@
   (raylib:set-trace-log-level 4) ;; WARNING or above
   (when (eq? (window-mode borderless) (assqdr 'window-mode config))
 	(raylib:toggle-borderless-windowed))
+  (let ([icon (raylib:load-image "assets/img/icon.png")])
+	(raylib:set-window-icon icon)
+	(raylib:unload-image icon))
   (raylib:set-target-fps 60)
   (raylib:set-exit-key 0)
   (refresh-keybindings)

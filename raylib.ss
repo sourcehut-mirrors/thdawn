@@ -17,6 +17,7 @@
 		  set-music-volume set-music-looping
 		  get-music-time-length get-music-time-played
 		  load-sound play-sound unload-sound set-sound-pitch set-sound-volume
+		  load-image unload-image set-window-icon
 		  load-texture unload-texture texture-width texture-height
 		  draw-texture-rec draw-texture draw-texture-pro
 		  load-font load-font-ex unload-font
@@ -359,6 +360,29 @@
 
   (define draw-fps
 	(foreign-procedure __atomic "DrawFPS" (int int) void))
+
+  (define-ftype Image
+	(struct
+	  (_ void*)
+	  (_ int)
+	  (_ int)
+	  (_ int)
+	  (_ int)))
+
+  (define load-image0
+	(foreign-procedure __atomic "LoadImage" (string) (& Image)))
+  (define (load-image path)
+	(define result (make-ftype-pointer Image (foreign-alloc (ftype-sizeof Image))))
+	(load-image0 result path)
+	result)
+  (define unload-image0
+	(foreign-procedure __atomic "UnloadImage" ((& Image)) void))
+  (define (unload-image img)
+	(unload-image0 img)
+	(foreign-free (ftype-pointer-address img)))
+
+  (define set-window-icon
+	(foreign-procedure __atomic "SetWindowIcon" ((& Image)) void))
 
   (define-ftype Texture
 	(struct
