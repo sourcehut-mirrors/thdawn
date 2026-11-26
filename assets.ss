@@ -174,7 +174,13 @@
 					 "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"
 					 "logo_square.png"))))
   (for-each
-   (λ (txname) (raylib:gen-texture-mipmaps (txname ret)))
+   (λ (txname)
+	 (define tex (txname ret))
+	 (raylib:gen-texture-mipmaps tex)
+	 ;; RL_TEXTURE_MAG_FILTER, RL_TEXTURE_MIN_FILTER
+	 ;; -> RL_TEXTURE_FILTER_NEAREST_MIP_LINEAR
+	 (raylib:set-texture-parameter tex #x2800 #x2702)
+	 (raylib:set-texture-parameter tex #x2801 #x2702))
    (list txbundle-portrait-reimu txbundle-portrait-doremi
 		 txbundle-portrait-hazuki txbundle-portrait-aiko))
   ret)

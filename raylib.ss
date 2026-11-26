@@ -29,7 +29,7 @@
 		  set-trace-log-level
 		  push-matrix pop-matrix with-matrix translatef rotatef scalef
 		  rlbegin rlend vertex2 texcoord color4f color4ub normal3f set-texture
-		  set-texture-filter gen-texture-mipmaps
+		  set-texture-filter gen-texture-mipmaps set-texture-parameter
 		  set-shapes-texture get-shapes-texture get-shapes-texture-rectangle
 		  draw-spline-bezier-quadratic draw-spline-bezier-cubic take-screenshot)
   (import (chezscheme) (geom))
@@ -600,6 +600,12 @@
 
   (define set-texture-filter
 	(foreign-procedure __atomic "SetTextureFilter" ((& Texture) int) void))
+
+  (define set-texture-parameter0
+	(foreign-procedure __atomic "rlTextureParameters"
+					   (unsigned-int int int) void))
+  (define (set-texture-parameter tex param value)
+	(set-texture-parameter0 (ftype-ref Texture (id) tex) param value))
 
   ;; room for 32 vec2s
   (define spline-buf-length 32)
