@@ -183,9 +183,6 @@
 	 (raylib:set-texture-parameter tex #x2801 #x2702))
    (list txbundle-portrait-reimu txbundle-portrait-doremi
 		 txbundle-portrait-hazuki txbundle-portrait-aiko))
-  (let ([render-texture (txbundle-render-target ret)])
-	;; raylib.h TextureFilter::TEXTURE_FILTER_BILINEAR
-	(raylib:set-texture-filter (raylib:render-texture-inner render-texture) 1))
   ret)
 
 (define (unload-textures textures)

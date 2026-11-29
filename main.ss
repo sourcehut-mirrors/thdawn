@@ -49,6 +49,13 @@
 	[(w1280x960) "Windowed 1280x960"]
 	[(w1440x1080) "Windowed 1440x1080"]
 	[(borderless) "Borderless Fullscreen"]))
+(define-enum scaling-mode
+  (nearest linear)
+  scaling-modes)
+(define (scaling-mode-name m)
+  (scaling-mode-complete-case m
+	[(nearest) "Nearest Neighbor"]
+	[(linear) "Linear Interpolation"]))
 (define draw-bounds
   (let ([calculate-fullscreen-renderbounds
 		 (thunk
@@ -1664,8 +1671,8 @@
 		(set-cdr! cell new)
 		(save-config config)
 		(handle-window-resize old new))]
-	 [(= selected 3) (decrease-sound-volume)]
-	 [(= selected 4) (decrease-music-volume)])]
+	 [(= selected 4) (decrease-sound-volume)]
+	 [(= selected 5) (decrease-music-volume)])]
    [(enum-set-member? (vkey right) edge-pressed)
 	(cond
 	 [(and (= selected 2) (not (eq? (window-mode borderless)
@@ -1680,8 +1687,8 @@
 		(set-cdr! cell new)
 		(save-config config)
 		(handle-window-resize old new))]
-	 [(= selected 3) (increase-sound-volume)]
-	 [(= selected 4) (increase-music-volume)])]
+	 [(= selected 4) (increase-sound-volume)]
+	 [(= selected 5) (increase-music-volume)])]
    [(enum-set-member? (vkey shoot) edge-pressed)
 	(raylib:play-sound (sebundle-menuselect sounds))
 	((menu-item-on-select (vnth opts selected)) self)]
@@ -1743,6 +1750,19 @@
 	 (thunk (string-append "Window Resolution: < "
 						   (window-mode-name (assqdr 'window-mode config)) " >"))
 	 (λ (_gui) (void)))
+	(make-menu-item
+	 (thunk (string-append "Scaling Mode: "
+						   (scaling-mode-name (assqdr 'scaling-mode config))))
+	 (λ (_gui)
+	   (let ([p (assq 'scaling-mode config)])
+		 (set-cdr!
+		  p
+		  (scaling-mode-complete-case (cdr p)
+			[(nearest)
+			 (scaling-mode linear)]
+			[(linear) (scaling-mode nearest)]))
+		 (set! render-target-scaling-dirty #t)
+		 (save-config config))))
 	(make-menu-item
 	 (thunk
 	  (string-append "SFX Volume: < "
@@ -4029,6 +4049,17 @@
 			   (cons (vkeys-proc (list (car pair)))
 					 (cdr pair)))
 			 (assqdr 'padmappings config))))
+(define render-target-scaling-dirty #t)
+(define (refresh-render-target-scaling render-texture-inner)
+  (when render-target-scaling-dirty
+	(scaling-mode-complete-case (assqdr 'scaling-mode config)
+	  [(nearest)
+	   	;; raylib.h TextureFilter::TEXTURE_FILTER_POINT
+	   (raylib:set-texture-filter render-texture-inner 0)]
+	  [(linear)
+	   ;; raylib.h TextureFilter::TEXTURE_FILTER_BILINEAR
+	   (raylib:set-texture-filter render-texture-inner 1)])
+	(set! render-target-scaling-dirty #f)))
 
 (define-record-type inputset
   (fields
@@ -5291,6 +5322,7 @@
 	  ((gui-render top) top textures fonts))))
 
 (define (render-all render-texture render-texture-inner textures fonts)
+  (refresh-render-target-scaling render-texture-inner)
   (raylib:begin-texture-mode render-texture)
   (raylib:clear-background #x000000ff)
   (do-render-all textures fonts)
@@ -5556,6 +5588,7 @@
 
 (define (debug-launch)
   (set! current-stage-ctx #f)
+  (set! render-target-scaling-dirty #t)
   (replace-gui #f)
   (set! want-quit #f)
   (kill-all-tasks)

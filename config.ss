@@ -9,6 +9,7 @@
   
   (define default-config
 	`((window-mode . w1280x960)
+	  (scaling-mode . nearest)
 	  (music-vol . 100)
 	  (sfx-vol . 85)
 	  (keybindings . ((up . ,key-up)
