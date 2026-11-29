@@ -3,7 +3,7 @@
 ;; file as a r6rs Program
 (import (chezscheme))
 (import (add-prefix (raylib) raylib:)
-		(coro) (geom) (funcutils) (config) (sort) (platform))
+		(coro) (geom) (funcutils) (config) (sort) (platform) (macros))
 (alias λ lambda)
 (alias vnth vector-ref)
 (alias vlen vector-length)
@@ -39,11 +39,11 @@
   vkeys)
 (define empty-vkeys (vkeys))
 (define vkeys-proc (enum-set-constructor empty-vkeys))
-(define-enumeration window-mode
+(define-enum window-mode
   (w640x480 w960x720 w1280x960 w1440x1080 borderless)
   wmodes)
 (define (window-mode-name w)
-  (case w
+  (window-mode-complete-case w
 	[(w640x480) "Windowed 640x480"]
 	[(w960x720) "Windowed 960x720"]
 	[(w1280x960) "Windowed 1280x960"]
@@ -64,7 +64,7 @@
 		[w1280 (make-rectangle 0.0 0.0 1280.0 960.0)]
 		[w1440 (make-rectangle 0.0 0.0 1440.0 1080.0)])
 	(λ (w)
-	  (case w
+	  (window-mode-complete-case w
 		[(w640x480) w640]
 		[(w960x720) w960]
 		[(w1280x960) w1280]
@@ -105,14 +105,14 @@
 	  (raylib:get-key-name k)
 	  (string-append "Unknown Key " (number->string k))))
 
-(define-enumeration miscenttype
+(define-enum miscenttype
   ;; NB: ordered by their draw order, from first to last
   (mainshot needle small-piv point big-piv
 			bomb-frag life-frag bomb life steak)
   make-miscent-type-set)
 (define miscent-render-order (enum-set->list
 							  (enum-set-universe (make-miscent-type-set))))
-(define-enumeration particletype
+(define-enum particletype
   (cancel itemvalue enmdeath graze spellbonus maple-grayscale maple
 		  circle-hint-opaque
 		  circle-hint clear-bonus
@@ -1626,7 +1626,7 @@
 		(begin
 		  (when (eq? old (window-mode borderless))
 			(raylib:toggle-borderless-windowed))
-		  (case new
+		  (window-mode-case new
 			[(w640x480) (raylib:set-window-size 640 480)]
 			[(w960x720) (raylib:set-window-size 960 720)]
 			[(w1280x960) (raylib:set-window-size 1280 960)]
@@ -1672,7 +1672,7 @@
 									(assqdr 'window-mode config))))
 	  (let* ([cell (assq 'window-mode config)]
 			 [old (cdr cell)]
-			 [new (case old
+			 [new (window-mode-case old
 					[(w960x720) (window-mode w640x480)]
 					[(w1280x960) (window-mode w960x720)]
 					[(w1440x1080) (window-mode w1280x960)]
@@ -1688,7 +1688,7 @@
 									(assqdr 'window-mode config))))
 	  (let* ([cell (assq 'window-mode config)]
 			 [old (cdr cell)]
-			 [new (case old
+			 [new (window-mode-case old
 					[(w640x480) (window-mode w960x720)]
 					[(w960x720) (window-mode w1280x960)]
 					[(w1280x960) (window-mode w1440x1080)]
@@ -3084,7 +3084,7 @@
   (define (tick-one-particle p)
 	(when p
 	  (particle-age-set! p (fx1+ (particle-age p)))
-	  (case (particle-type p)
+	  (particletype-case (particle-type p)
 		([graze maple maple-grayscale]
 		 (let ([dir (assqdr 'dir (particle-extra-data p))]
 			   [speed (assqdr 'speed (particle-extra-data p))])
@@ -3123,8 +3123,7 @@
    size 0.0
    (override-alpha color alpha)))
 
-;; doesn't draw boss titlecards, which happen in a later pass so they render on top of
-;; dialogue portraits. jank but whatever.
+
 (define (draw-particles textures fonts)
   (define (draw-one-particle p)
 	(when p
@@ -3134,7 +3133,10 @@
 			[render-y (+ (particle-y p) playfield-render-offset-y)]
 			[extra-data (particle-extra-data p)]
 			[type (particle-type p)])
-		(case type
+		(particletype-complete-case type
+		  ;; this function doesn't draw boss titlecards, which happen in a later pass so
+		  ;; they render on top of dialogue portraits. jank but whatever.
+		  ([doremi-title hazuki-title aiko-title] (void))
 		  ([maple maple-grayscale]
 		   (let* ([t (/ age max-age)]
 				  [sz (lerp (assqdr 'initsz extra-data) 16.0 t)]
@@ -3427,7 +3429,7 @@
 	  			   (miscent-y-set! ent (+ (miscent-y ent) vy)))
 				 (when (and (not (zero? ay)) (< vy terminal-velocity))
 				   (miscent-vy-set! ent (+ vy ay)))))])
-		(case type
+		(miscenttype-case type
 		  ([mainshot]
 		   (do-standard-movement)
 		   (call/1cc
@@ -3538,7 +3540,8 @@
   (vector-for-each tick-one-miscent live-misc-ents))
 
 (define (miscent-should-spin? ent)
-  (memq (miscent-type ent) '(point life life-frag bomb bomb-frag)))
+  (define set (make-miscent-type-set point life life-frag bomb bomb-frag))
+  (enum-set-member? (miscent-type ent) set))
 
 (define (draw-misc-ents-except-steak textures)
   (define (draw-one-miscent draw-type ent)
@@ -3546,7 +3549,7 @@
 	(when (eq? type draw-type)
 	  (let ([render-x (+ playfield-render-offset-x (miscent-x ent))]
 			[render-y (+ playfield-render-offset-y (miscent-y ent))])
-		(case type
+		(miscenttype-case type
 		  ([mainshot]
 		   (draw-sprite-with-rotation
 			textures 'mainshot -90.0
@@ -4501,7 +4504,7 @@
 (define (draw-boss-portrait-single spellcaster textures)
   (define bossinfo (enm-extras spellcaster))
   (define elapsed-frames (bossinfo-elapsed-frames bossinfo))
-  (let* ([tex (case (enm-type spellcaster)
+  (let* ([tex (enmtype-case (enm-type spellcaster)
 				[(boss-doremi) (txbundle-portrait-doremi textures)]
 				[(boss-hazuki) (txbundle-portrait-hazuki textures)]
 				[(boss-aiko) (txbundle-portrait-aiko textures)])]
@@ -4512,14 +4515,14 @@
 						1.0
 						(lerp 1.0 2.5 (/ (fx- elapsed-frames 90) 30)))
 					1.0)]
-		 [x (case (enm-type spellcaster)
+		 [x (enmtype-case (enm-type spellcaster)
 			  [(boss-doremi) 300.0]
 			  [(boss-hazuki) (lerp 300.0 225.0 (/ elapsed-frames 120))]
 			  [(boss-aiko)
 			   (if (fx< elapsed-frames 20)
 				   (lerp 350.0 300.0 (/ elapsed-frames 20))
 				   300.0)])]
-		 [y (case (enm-type spellcaster)
+		 [y (enmtype-case (enm-type spellcaster)
 			  [(boss-doremi) (inexact (lerp (+ 250 playfield-min-render-y)
 											(+ 150 playfield-min-render-y)
 											(/ elapsed-frames 120)))]
@@ -4527,7 +4530,7 @@
 											(+ 250 playfield-min-render-y)
 											(/ elapsed-frames 120)))]
 			  [(boss-aiko) (fx2fl (+ 200 playfield-min-render-y))])]
-		 [alpha (case (enm-type spellcaster)
+		 [alpha (enmtype-case (enm-type spellcaster)
 				  [(boss-doremi)
 				   (cond
 					[(fx< elapsed-frames 20)
@@ -5368,7 +5371,7 @@
   (define window-name (format "Ojamajo Gensou ~~ Magical Stage ~a" (game-version)))
   (define _ (set! config (read-config)))
   (define-values (width height)
-	(case (assqdr 'window-mode config)
+	(window-mode-case (assqdr 'window-mode config)
 	  [(borderless w640x480) (values 640 480)]
 	  [(w960x720) (values 960 720)]
 	  [(w1280x960) (values 1280 960)]

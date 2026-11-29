@@ -1,10 +1,9 @@
 ;; Copyright (C) 2025 Vincent Lee; GPL-3.0-or-later
 (library (funcutils)
   (export constantly vector-for-each-truthy for-each-indexed
-		  dotimes curry vector-for-all vector-for-each-indexed
-		  vector-find vector-find-index vector-index vector-popcnt thunk
-		  -> ->> some-> some->> vector-shuffle
-		  vector-add vector-pop vector-truncate when-let if-let assqdr)
+		  curry vector-for-all vector-for-each-indexed
+		  vector-find vector-find-index vector-index vector-popcnt
+		  vector-shuffle vector-add vector-pop vector-truncate assqdr)
   (import (chezscheme))
 
   (define assqdr
@@ -36,70 +35,6 @@
 	  (or (fx= i n)
 		  (and (proc (vector-ref v i))
 			   (loop (fx1+ i))))))
-
-  ;; threading macros from clojure
-  (define-syntax ->
-	(syntax-rules ()
-	  [(_ x) x]
-	  [(_ x (f fargs ...) rst ...)
-	   (-> (f x fargs ...) rst ...)]
-	  [(_ x f rst ...)
-	   (-> (f x) rst ...)]))
-
-  (define-syntax ->>
-	(syntax-rules ()
-	  [(_ x) x]
-	  [(_ x (f fargs ...) rst ...)
-	   (->> (f fargs ... x) rst ...)]
-	  [(_ x f rst ...)
-	   (->> (f x) rst ...)]))
-
-  (define-syntax some->
-	(syntax-rules ()
-	  [(_ x) x]
-	  [(_ x (f fargs ...) rst ...)
-	   (let ([res (f x fargs ...)])
-		 (and res
-			  (some-> res rst ...)))]
-	  [(_ x f rst ...)
-	   (let ([res (f x)])
-		 (and res
-			  (some-> res rst ...)))]))
-
-  (define-syntax some->>
-	(syntax-rules ()
-	  [(_ x) x]
-	  [(_ x (f fargs ...) rst ...)
-	   (let ([res (f fargs ... x)])
-		 (and res
-			  (some->> res rst ...)))]
-	  [(_ x f rst ...)
-	   (some->> (f x) rst ...)]))
-
-  (define-syntax thunk
-	(syntax-rules ()
-	  [(_ e1 e2 ...)
-	   (lambda () e1 e2 ...)]))
-
-  (define-syntax dotimes
-	(syntax-rules ()
-	  [(_ times e1 e2 ...)
-	   (do [(i 0 (fx1+ i))]
-		   [(fx= i times)]
-		 e1 e2 ...)]))
-
-  (define-syntax when-let
-	(syntax-rules ()
-	  [(_ ([var expr]) b1 b2 ...)
-	   (let ([var expr])
-		 (when var
-		   b1 b2 ...))]))
-
-  (define-syntax if-let
-	(syntax-rules ()
-	  [(_ ([var expr]) then els)
-	   (let ([var expr])
-		 (if var then els))]))
   
   (define constantly
 	;; some common stuff to avoid gc spamming

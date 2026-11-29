@@ -1254,13 +1254,13 @@
   (ease-to ease-in-out-quad ix iy 60 enm)
   (raylib:play-sound (sebundle-brasscharge sounds))
   (-> (spawn-enemy
-	   (case (enm-type enm)
+	   (enmtype-case (enm-type enm)
 		 [(boss-doremi) (enmtype dodo)]
 		 [(boss-hazuki) (enmtype rere)]
 		 [(boss-aiko) (enmtype mimi)])
 	   (ex enm) (ey enm) 1000 (curry group-sp2-fairy-ctrl init-ang))
 	  (enm-addflags
-	   (case (enm-type enm)
+	   (enmtype-case (enm-type enm)
 		 [(boss-doremi) (enmflags nocollide aura-red)]
 		 [(boss-hazuki) (enmflags nocollide aura-magenta)]
 		 [(boss-aiko)   (enmflags nocollide aura-blue)]))

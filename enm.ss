@@ -1,5 +1,5 @@
 ;; Copyright (C) 2026 Vincent Lee; GPL-3.0-or-later
-(define-enumeration enmtype
+(define-enum enmtype
   (red-fairy green-fairy blue-fairy yellow-fairy
 			 red-yinyang green-yinyang blue-yinyang magenta-yinyang
 			 medium-red-fairy medium-blue-fairy
@@ -95,7 +95,7 @@
 					  (bossinfo-active-spell-id (enm-extras delegate))))))))
 
 (define (enm-collision-box enm)
-  (case (enm-type enm)
+  (enmtype-complete-case (enm-type enm)
 	([red-fairy green-fairy blue-fairy yellow-fairy dodo rere mimi]
 	 (values (fl- (ex enm) 8.0)
 			 (fl- (ey enm) 8.0)
@@ -120,7 +120,7 @@
 	([dummy] (values 0.0 0.0 0.0 0.0))))
 
 (define (enm-hurtbox enm)
-  (case (enm-type enm)
+  (enmtype-complete-case (enm-type enm)
 	([red-fairy green-fairy blue-fairy yellow-fairy dodo rere mimi]
 	 (values (fl- (ex enm) 16.0)
 			 (fl- (ey enm) 16.0)
