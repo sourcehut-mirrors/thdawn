@@ -4321,7 +4321,12 @@
   (when (enum-set-member? (vkey shoot) level-pressed)
 	(when (enum-set-member? (vkey shoot) edge-pressed)
 	  (if-let ([d (stage-ctx-dialogue current-stage-ctx)])
-		(handle-dialogue-advance d)
+		(begin
+		  (handle-dialogue-advance d)
+		  (unless (stage-ctx-dialogue current-stage-ctx)
+			;; if this shot press closed the dialogue, also allow the player to start
+			;; shooting
+			(set! start-shot-frames frames)))
 		(set! start-shot-frames frames)))
 	(when (and (fxzero? respawning) (not (fx= -1 start-shot-frames)))
 	  (when (= 5 (mod (fx- frames start-shot-frames) 10))
