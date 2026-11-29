@@ -1613,9 +1613,9 @@
 (define-record-type setting-gui
   (parent gui)
   (fields
-   (mutable menu-options)
-   (mutable selected-option)
-   (mutable waiting-for-rebind)))
+   menu-options
+   (mutable selected-option))
+  (sealed #t))
 
 (define (handle-window-resize old new)
   (unless (eq? old new)
@@ -1638,22 +1638,6 @@
   (define opts (setting-gui-menu-options self))
   (define selected (setting-gui-selected-option self))
   (cond
-   [(and (setting-gui-waiting-for-rebind self)
-		 (keybind-menu-item? (vnth opts selected)))
-	(when (not (eq? '() edge-pressed-raw))
-	  (let* ([opt (vnth opts selected)]
-			 [vk (keybind-menu-item-vk opt)]
-			 [k (car edge-pressed-raw)]
-			 [binds (assqdr 'keybindings config)]
-			 [pair (assq vk binds)]
-			 [conflict (find (λ (p) (= k (cdr p))) binds)])
-		(when conflict ;; swap
-		  (set-cdr! conflict (cdr pair)))
-		(set-cdr! pair k))
-	  (raylib:play-sound (sebundle-menuselect sounds))
-	  (save-config config)
-	  (refresh-keybindings)
-	  (setting-gui-waiting-for-rebind-set! self #f))]
    [(enum-set-member? (vkey down) edge-pressed)
 	(when (< selected (sub1 (vlen opts)))
 	  (setting-gui-selected-option-set!
@@ -1731,11 +1715,7 @@
 	 (fontbundle-bubblegum24 fonts)
 	 ((menu-item-label (vnth items i)))
 	 40.0 (fx2fl (+ start-y (* step-y i))) 24.0 0.0
-	 (if (and (= i selected)
-			  (or (not (setting-gui-waiting-for-rebind self))
-				  (fx< (fxmod true-frames 14) 7)))
-		 (selected-color)
-		 -1))))
+	 (if (= i selected) (selected-color) -1))))
 
 (define-record-type keybind-menu-item
   (parent menu-item)
@@ -1745,40 +1725,129 @@
 (define (mk-setting-gui)
   (make-setting-gui
    setting-handle-input setting-gui-tick setting-render
+   (vector
+	(make-menu-item
+	 (thunk "Back")
+	 (λ (_gui) (set! gui-stack (cdr gui-stack))))
+	(make-menu-item
+	 (thunk "Reset to default")
+	 (λ (_gui)
+	   (define old-window (assqdr 'window-mode config))
+	   (set! config (reset-config))
+	   (handle-window-resize old-window (assqdr 'window-mode config))
+	   (refresh-keybindings)
+	   (refresh-padmappings)
+	   (update-music-volumes)
+	   (update-sound-volumes)))
+	(make-menu-item
+	 (thunk (string-append "Window Resolution: < "
+						   (window-mode-name (assqdr 'window-mode config)) " >"))
+	 (λ (_gui) (void)))
+	(make-menu-item
+	 (thunk
+	  (string-append "SFX Volume: < "
+					 (number->string (assqdr 'sfx-vol config))
+					 " >"))
+	 (λ (_gui) (void)))
+	(make-menu-item
+	 (thunk
+	  (string-append "Music Volume: < "
+					 (number->string (assqdr 'music-vol config))
+					 " >"))
+	 (λ (_gui) (void)))
+	(make-menu-item
+	 (thunk "Key Config")
+	 (λ (_gui) (set! gui-stack (cons (mk-keyconfig-gui) gui-stack))))
+	(make-menu-item
+	 (thunk "Gamepad Config")
+	 (λ (_gui) (set! gui-stack (cons (mk-padconfig-gui) gui-stack)))))
+   0))
+
+(define-record-type keyconfig-gui
+  (parent gui)
+  (fields
+   (mutable menu-options)
+   (mutable selected-option)
+   (mutable waiting-for-rebind))
+  (sealed #t))
+
+(define (keyconfig-handle-input self inputs)
+  (define edge-pressed (inputset-edge-pressed inputs))
+  (define edge-pressed-raw (inputset-edge-pressed-raw inputs))
+  (define opts (keyconfig-gui-menu-options self))
+  (define selected (keyconfig-gui-selected-option self))
+  (cond
+   [(and (keyconfig-gui-waiting-for-rebind self)
+		 (keybind-menu-item? (vnth opts selected)))
+	(when (not (eq? '() edge-pressed-raw))
+	  (let* ([opt (vnth opts selected)]
+			 [vk (keybind-menu-item-vk opt)]
+			 [k (car edge-pressed-raw)]
+			 [binds (assqdr 'keybindings config)]
+			 [pair (assq vk binds)]
+			 [conflict (find (λ (p) (= k (cdr p))) binds)])
+		(when conflict ;; swap
+		  (set-cdr! conflict (cdr pair)))
+		(set-cdr! pair k))
+	  (raylib:play-sound (sebundle-menuselect sounds))
+	  (save-config config)
+	  (refresh-keybindings)
+	  (keyconfig-gui-waiting-for-rebind-set! self #f))]
+   [(enum-set-member? (vkey down) edge-pressed)
+	(when (< selected (sub1 (vlen opts)))
+	  (keyconfig-gui-selected-option-set!
+	   self
+	   (add1 selected))
+	  (raylib:play-sound (sebundle-menuselect sounds)))]
+   [(enum-set-member? (vkey up) edge-pressed)
+	(when (> selected 0)
+	  (keyconfig-gui-selected-option-set!
+	   self
+	   (sub1 selected))
+	  (raylib:play-sound (sebundle-menuselect sounds)))]
+   [(enum-set-member? (vkey shoot) edge-pressed)
+	(raylib:play-sound (sebundle-menuselect sounds))
+	((menu-item-on-select (vnth opts selected)) self)]
+   [(enum-set-member? (vkey bomb) edge-pressed)
+	(raylib:play-sound (sebundle-menuback sounds))
+	(if (= selected 0) ;; Back
+		((menu-item-on-select (vnth opts selected)) self)
+		(keyconfig-gui-selected-option-set! self 0))]))
+
+(define (keyconfig-render self textures fonts)
+  (define items (keyconfig-gui-menu-options self))
+  (define selected (keyconfig-gui-selected-option self))
+  (define start-y 100)
+  (define step-y 20)
+  (draw-title-bg textures #x808080ff)
+  (let*-values ([(title) "Fiddle Some Knobs"]
+				[(twidth _theight)
+				 (raylib:measure-text-ex
+				  (fontbundle-bubblegum40 fonts)
+				  title
+				  40.0 0.0)])
+	(raylib:draw-text-ex
+	 (fontbundle-bubblegum40 fonts) title
+	 (fl- 320.0 (fl/ twidth 2.0)) 15.0 40.0 0.0 -1))
+  (do [(i 0 (add1 i))]
+	  [(>= i (vlen items))]
+	(raylib:draw-text-ex
+	 (fontbundle-bubblegum24 fonts)
+	 ((menu-item-label (vnth items i)))
+	 40.0 (fx2fl (+ start-y (* step-y i))) 24.0 0.0
+	 (if (and (= i selected)
+			  (or (not (keyconfig-gui-waiting-for-rebind self))
+				  (fx< (fxmod true-frames 14) 7)))
+		 (selected-color)
+		 -1))))
+
+(define (mk-keyconfig-gui)
+  (make-keyconfig-gui
+   keyconfig-handle-input values keyconfig-render
    (vector-append
-	(vector
-	 (make-menu-item
-	  (thunk "Back")
-	  (λ (_gui) (set! gui-stack (cdr gui-stack))))
-	 (make-menu-item
-	  (thunk "Reset to default")
-	  (λ (_gui)
-		(define old-window (assqdr 'window-mode config))
-		(set! config (reset-config))
-		(handle-window-resize old-window (assqdr 'window-mode config))
-		(refresh-keybindings)
-		(refresh-padmappings)
-		(update-music-volumes)
-		(update-sound-volumes)))
-	 (make-menu-item
-	  (thunk (string-append "Window Resolution: < "
-							(window-mode-name (assqdr 'window-mode config)) " >"))
-	  (λ (_gui) (void)))
-	 (make-menu-item
-	  (thunk
-	   (string-append "SFX Volume: < "
-					  (number->string (assqdr 'sfx-vol config))
-					  " >"))
-	  (λ (_gui) (void)))
-	 (make-menu-item
-	  (thunk
-	   (string-append "Music Volume: < "
-					  (number->string (assqdr 'music-vol config))
-					  " >"))
-	  (λ (_gui) (void)))
-	 (make-menu-item
-	  (thunk "Gamepad Config")
-	  (λ (_gui) (set! gui-stack (cons (mk-padconfig-gui) gui-stack)))))
+	(vector (make-menu-item
+			 (thunk "Back")
+			 (λ (_gui) (set! gui-stack (cdr gui-stack)))))
 	(list->vector
 	 (map
 	  (λ (vk)
@@ -1789,7 +1858,7 @@
 						   ": "
 						   (key-name
 							(assqdr vk (assqdr 'keybindings config))))))
-		 (λ (gui) (setting-gui-waiting-for-rebind-set! gui #t))
+		 (λ (gui) (keyconfig-gui-waiting-for-rebind-set! gui #t))
 		 vk))
 	  (enum-set->list (enum-set-universe empty-vkeys)))))
    0 #f))
@@ -1803,7 +1872,8 @@
   (fields
    (mutable menu-options)
    (mutable selected-option)
-   (mutable rebind-buffer)))
+   (mutable rebind-buffer))
+  (sealed #t))
 (define (padconfig-handle-input self inputs)
   (define edge-pressed (inputset-edge-pressed inputs))
   (define edge-pressed-gamepad-raw (inputset-edge-pressed-gamepad-raw inputs))
