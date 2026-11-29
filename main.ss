@@ -4313,30 +4313,29 @@
 		(set! focus-frames (fx1+ focus-frames)))
 	  (when (fx> focus-frames 0)
 		(set! focus-frames (fx1- focus-frames))))
-  (when (zero? respawning)
-	(when (zero? death-timer)
-	  ;; don't allow moving between hit/death
-	  (handle-player-movement level-pressed))
-	(when (enum-set-member? (vkey skip-dialogue) edge-pressed)
-	  (handle-dialogue-skip))
-	(when (enum-set-member? (vkey shoot) level-pressed)
-	  (when (enum-set-member? (vkey shoot) edge-pressed)
-		(if-let ([d (stage-ctx-dialogue current-stage-ctx)])
-		  (handle-dialogue-advance d)
-		  (set! start-shot-frames frames)))
-	  (unless (= -1 start-shot-frames)
-		(when (= 5 (mod (fx- frames start-shot-frames) 10))
-		  (vector-for-each
-		   (λ (x y)
-			 (spawn-misc-ent (miscenttype needle) x y -10 0))
-		   option-xs option-ys))
-		(when (zero? (mod (fx- frames start-shot-frames) 5))
-		  (let ([y (- player-y 20)])
-			(spawn-misc-ent (miscenttype mainshot) (- player-x 10) y
-							-10 0)
-			(spawn-misc-ent (miscenttype mainshot) (+ player-x 10) y
-							-10 0)
-			(raylib:play-sound (sebundle-playershoot sounds)))))))
+  (when (and (zero? death-timer) (zero? respawning))
+	;; don't allow moving between hit/death
+	(handle-player-movement level-pressed))
+  (when (enum-set-member? (vkey skip-dialogue) edge-pressed)
+	(handle-dialogue-skip))
+  (when (and (zero? respawning) (enum-set-member? (vkey shoot) level-pressed))
+	(when (enum-set-member? (vkey shoot) edge-pressed)
+	  (if-let ([d (stage-ctx-dialogue current-stage-ctx)])
+		(handle-dialogue-advance d)
+		(set! start-shot-frames frames)))
+	(unless (= -1 start-shot-frames)
+	  (when (= 5 (mod (fx- frames start-shot-frames) 10))
+		(vector-for-each
+		 (λ (x y)
+		   (spawn-misc-ent (miscenttype needle) x y -10 0))
+		 option-xs option-ys))
+	  (when (zero? (mod (fx- frames start-shot-frames) 5))
+		(let ([y (- player-y 20)])
+		  (spawn-misc-ent (miscenttype mainshot) (- player-x 10) y
+						  -10 0)
+		  (spawn-misc-ent (miscenttype mainshot) (+ player-x 10) y
+						  -10 0)
+		  (raylib:play-sound (sebundle-playershoot sounds))))))
 
   (when (enum-set-member? (vkey shoot) edge-released)
 	(set! start-shot-frames -1))
