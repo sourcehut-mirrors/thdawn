@@ -34,12 +34,25 @@
 	  (cheats . #f)))
   (define config-path "config.dat")
 
+  (define (merge-config-defaults c)
+	;; XXX: doesn't recursively merge things like keys/pad mappings
+	(let loop ([result c]
+			   [cur default-config])
+	  (if (null? cur)
+		  result
+		  (loop
+		   (let ([key (caar cur)])
+			 (if (not (assq key result))
+				 (cons (cons key (cdar cur)) result)
+				 result))
+		   (cdr cur)))))
+
   (define (read-config)
 	(guard (e [(i/o-file-does-not-exist-error? e)
-			   (save-config default-config)
-			   (read-config)])
-	  (with-input-from-file config-path
-		read)))
+			   (reset-config)])
+	  (merge-config-defaults
+	   (with-input-from-file config-path
+		 read))))
 
   (define (reset-config)
 	(save-config default-config)
