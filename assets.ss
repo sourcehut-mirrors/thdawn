@@ -128,9 +128,8 @@
 
 (define-record-type txbundle
   (fields
-   reimu
-   enemy1
-   hud
+   render-target
+   reimu enemy1 hud
    misc item
    bullet1 bullet2 bullet3 bullet4 bullet5 bullet6
    bullet-music fireball
@@ -151,28 +150,29 @@
 	(raylib:load-texture (string-append "assets/img/" file)))  
   (define ret
 	(apply make-txbundle
-		 (map ltex '("reimu.png"
-					 "enemy1.png"
-					 "ui_bg.png"
-					 "misc.png" "item.png"
-					 "bullet1.png" "bullet2.png" "bullet3.png"
-					 "bullet4.png" "bullet5.png" "bullet6.png"
-					 "bullet_music.png" "bullet_fireball.png"
-					 "background_1.png" "background_2.png"
-					 "background_3.png" "background_4.png"
-					 "title_1.png" "title_2.png" "title_4.png"
-					 "etbreak.png" "hint.png"
-					 "bullet_ball_huge.png"
-					 "laser1.png" "laser2.png" "laser3.png" "laser4.png"
-					 "eff_magicsquare.png" "boss.png" "boss_rot.png"
-					 "boss_ui.png" "dialog_box.png" "wisp.png"
-					 "01_003.png" "01_006.png" "01_020.png" "01_035.png"
-					 "flowers.png" "creditsbg.png"
-					 "specialstage2.png"
-					 "portrait_reimu.png" "portrait_doremi.png"
-					 "portrait_hazuki.png" "portrait_aiko.png"
-					 "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"
-					 "logo_square.png"))))
+		   (raylib:load-render-texture 640 480)
+		   (map ltex '("reimu.png"
+					   "enemy1.png"
+					   "ui_bg.png"
+					   "misc.png" "item.png"
+					   "bullet1.png" "bullet2.png" "bullet3.png"
+					   "bullet4.png" "bullet5.png" "bullet6.png"
+					   "bullet_music.png" "bullet_fireball.png"
+					   "background_1.png" "background_2.png"
+					   "background_3.png" "background_4.png"
+					   "title_1.png" "title_2.png" "title_4.png"
+					   "etbreak.png" "hint.png"
+					   "bullet_ball_huge.png"
+					   "laser1.png" "laser2.png" "laser3.png" "laser4.png"
+					   "eff_magicsquare.png" "boss.png" "boss_rot.png"
+					   "boss_ui.png" "dialog_box.png" "wisp.png"
+					   "01_003.png" "01_006.png" "01_020.png" "01_035.png"
+					   "flowers.png" "creditsbg.png"
+					   "specialstage2.png"
+					   "portrait_reimu.png" "portrait_doremi.png"
+					   "portrait_hazuki.png" "portrait_aiko.png"
+					   "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"
+					   "logo_square.png"))))
   (for-each
    (λ (txname)
 	 (define tex (txname ret))
@@ -183,12 +183,16 @@
 	 (raylib:set-texture-parameter tex #x2801 #x2702))
    (list txbundle-portrait-reimu txbundle-portrait-doremi
 		 txbundle-portrait-hazuki txbundle-portrait-aiko))
+  (let ([render-texture (txbundle-render-target ret)])
+	;; raylib.h TextureFilter::TEXTURE_FILTER_BILINEAR
+	(raylib:set-texture-filter (raylib:render-texture-inner render-texture) 1))
   ret)
 
 (define (unload-textures textures)
   (define rtd (record-type-descriptor txbundle))
   (define num-textures (vlen (record-type-field-names rtd)))
-  (do [(i 0 (1+ i))]
+  (raylib:unload-render-texture (txbundle-render-target textures))
+  (do [(i 1 (1+ i))] ;; skip render target
 	  [(>= i num-textures)]
 	(raylib:unload-texture ((record-accessor rtd i) textures))))
 

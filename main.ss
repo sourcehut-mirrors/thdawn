@@ -5395,11 +5395,10 @@
 
   (let* ([textures (load-textures)]
 		 [fonts (load-fonts)]
-		 [render-texture (raylib:load-render-texture 640 480)]
+		 [render-texture (txbundle-render-target textures)]
 		 [render-texture-inner (raylib:render-texture-inner render-texture)])
 	(replace-gui (mk-title-gui))
 	(play-music (musbundle-ojamajo-wa-koko-ni-iru music))
-
 	(dynamic-wind
 	  (thunk #f)
 	  (thunk
