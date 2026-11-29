@@ -4307,14 +4307,13 @@
   (define level-pressed (inputset-level-pressed inputs))
   (define edge-pressed (inputset-edge-pressed inputs))
   (define edge-released (inputset-edge-released inputs))
-  (when (not (paused?))
-	(set! focused-immediate (enum-set-member? (vkey focus) level-pressed))
-	(if focused-immediate
-		(when (fx< focus-frames max-focus-frames)
-		  (set! focus-frames (fx1+ focus-frames)))
-		(when (fx> focus-frames 0)
-		  (set! focus-frames (fx1- focus-frames)))))
-  (when (and (not (paused?)) (zero? respawning))
+  (set! focused-immediate (enum-set-member? (vkey focus) level-pressed))
+  (if focused-immediate
+	  (when (fx< focus-frames max-focus-frames)
+		(set! focus-frames (fx1+ focus-frames)))
+	  (when (fx> focus-frames 0)
+		(set! focus-frames (fx1- focus-frames))))
+  (when (zero? respawning)
 	(when (zero? death-timer)
 	  ;; don't allow moving between hit/death
 	  (handle-player-movement level-pressed))
