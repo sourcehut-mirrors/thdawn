@@ -17,7 +17,8 @@
 		  set-music-volume set-music-looping
 		  get-music-time-length get-music-time-played
 		  load-sound play-sound unload-sound set-sound-pitch set-sound-volume
-		  load-image unload-image set-window-icon
+		  load-image unload-image gen-image-color image-draw-image export-image
+		  load-texture-from-image image-width image-height set-window-icon
 		  load-texture unload-texture texture-width texture-height
 		  draw-texture-rec draw-texture draw-texture-pro
 		  load-font load-font-ex unload-font
@@ -361,26 +362,6 @@
   (define draw-fps
 	(foreign-procedure __atomic "DrawFPS" (int int) void))
 
-  (define-ftype Image
-	(struct
-	  (_ void*)
-	  (_ int)
-	  (_ int)
-	  (_ int)
-	  (_ int)))
-
-  (define load-image0
-	(foreign-procedure __atomic "LoadImage" (string) (& Image)))
-  (define (load-image path)
-	(define result (make-ftype-pointer Image (foreign-alloc (ftype-sizeof Image))))
-	(load-image0 result path)
-	result)
-  (define unload-image0
-	(foreign-procedure __atomic "UnloadImage" ((& Image)) void))
-  (define (unload-image img)
-	(unload-image0 img)
-	(foreign-free (ftype-pointer-address img)))
-
   (define set-window-icon
 	(foreign-procedure __atomic "SetWindowIcon" ((& Image)) void))
 
@@ -466,6 +447,55 @@
 	(load-global-color global-color rgba)
 	(draw-texture-pro0 tex global-rectangle global-rectangle2
 					   global-vector2 rotation global-color))
+
+  (define-ftype Image
+	(struct
+	  (_ void*)
+	  (width int)
+	  (height int)
+	  (_ int)
+	  (_ int)))
+
+  (define load-image0
+	(foreign-procedure __atomic "LoadImage" (string) (& Image)))
+  (define (load-image path)
+	(define result (make-ftype-pointer Image (foreign-alloc (ftype-sizeof Image))))
+	(load-image0 result path)
+	result)
+  (define unload-image0
+	(foreign-procedure __atomic "UnloadImage" ((& Image)) void))
+  (define (unload-image img)
+	(unload-image0 img)
+	(foreign-free (ftype-pointer-address img)))
+  (define (image-width img)
+	(ftype-ref Image (width) img))
+  (define (image-height img)
+	(ftype-ref Image (height) img))
+
+  (define gen-image-color0
+	(foreign-procedure __atomic "GenImageColor" (int int (& Color)) (& Image)))
+  (define (gen-image-color width height rgba)
+	(define result (make-ftype-pointer Image (foreign-alloc (ftype-sizeof Image))))
+	(load-global-color global-color rgba)
+	(gen-image-color0 result width height global-color)
+	result)
+
+  (define image-draw-image0
+	(foreign-procedure __atomic "ImageDrawImage"
+					   ((* Image) (& Image) int int (& Color)) void))
+  (define (image-draw-image dest src x y rgba)
+	(load-global-color global-color rgba)
+	(image-draw-image0 dest src x y global-color))
+
+  (define export-image
+	(foreign-procedure __atomic "ExportImage" ((& Image) string) void))
+
+  (define load-texture-from-image0
+	(foreign-procedure __atomic "LoadTextureFromImage" ((& Image)) (& Texture)))
+  (define (load-texture-from-image img)
+	(define result (make-ftype-pointer Texture (foreign-alloc (ftype-sizeof Texture))))
+	(load-texture-from-image0 result img)
+	result)
 
   (define-ftype Font
 	(struct

@@ -95,11 +95,6 @@
 					  (append result empty-spaces)))
 			  (loop (cdr cur))))])))
 
-  ;; https://github.com/TeamHypersomnia/rectpack2D#insertion-algorithm
-  ;; items: items to pack. We try to pack the items in the order provided.
-  ;; get-size: A function from item to its dimensions as (values width height).
-  ;; size: dimension S of the plane to pack into.
-  ;; returns: list of pairs of each item along with its location in the packing as a rect (in arbitrary order), or #f if the packing failed
   (define (insert items get-size size)
 	;; Instead of using a vector, which involves dealing with resizing, we just use a list
 	;; of (valid . free space rect) and invalidate entries once used. Invalid entries are
@@ -117,6 +112,11 @@
 					   (cons (cons item (car res)) result)
 					   (cdr res)))))))
 
+  ;; https://github.com/TeamHypersomnia/rectpack2D#insertion-algorithm
+  ;; items: items to pack
+  ;; get-size: A function from item to its dimensions as (values width height).
+  ;; size: dimension S of the plane to pack into.
+  ;; returns: list of pairs of each item along with its location in the packing as a rect (in arbitrary order), or #f if the packing failed
   (define (pack-rects items get-size size)
 	(insert (list-sort (lambda (a b)
 						 (define-values (aw ah) (get-size a))

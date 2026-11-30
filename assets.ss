@@ -126,9 +126,55 @@
 	(when m
 	  (raylib:play-music-stream m))))
 
+;; Represents an atlas stitched together from multiple images
+(define-record-type atlas
+  (fields
+   ;; gpu texture used by this atlas
+   texture
+   ;; hashtable -> (x . y) location of that subimage in the atlas
+   ;; keys are symbols computed by taking the basename of the original file and replacing underscores with dashes
+   locations))
+(define (load-atlas paths size)
+  (import (rectpack))
+  (define (idfor file)
+	(->> (substring file 0 (- (string-length file) 4)) ;; take off .png
+		 (string->list)
+		 (map (λ (c) (if (eqv? c #\_) #\- c)))
+		 (list->string)
+		 (string->symbol)))
+  (define (limg file)
+	(raylib:load-image (string-append "assets/img/" file)))
+  (define atlas-cpu (raylib:gen-image-color size size 0))
+  (define locations (make-hashtable symbol-hash eq? (length paths)))
+  (define images
+	(map (λ (p) (cons (idfor p) (limg p))) paths))
+  (define packing
+	(pack-rects images (λ (pair)
+						 (define img (cdr pair))
+						 (values (raylib:image-width img) (raylib:image-height img)))
+				size))
+  (unless packing
+	(error 'load-bullet-atlas "Unable to pack images into atlas"))
+  (for-each
+   (λ (entry)
+	 (define item (car entry))
+	 (define location (cdr entry))
+	 (hashtable-set! locations (car item)
+					 (cons (packed-x location) (packed-y location)))
+	 (raylib:image-draw-image
+	  atlas-cpu (cdr item) (packed-x location) (packed-y location) -1)
+	 (raylib:unload-image (cdr item)))
+   packing)
+  (raylib:export-image atlas-cpu "debug_atlas.png")
+  (let ([texture (raylib:load-texture-from-image atlas-cpu)])
+	(raylib:unload-image atlas-cpu)
+	(make-atlas texture locations)))
+
 (define-record-type txbundle
   (fields
-   render-target
+   render-target ;; render-texture
+   bullet-atlas ;; atlas
+   ;; everything else a texture
    reimu enemy1 hud
    misc item
    bullet1 bullet2 bullet3 bullet4 bullet5 bullet6
@@ -147,10 +193,14 @@
   (sealed #t))
 (define (load-textures)
   (define (ltex file)
-	(raylib:load-texture (string-append "assets/img/" file)))  
+	(raylib:load-texture (string-append "assets/img/" file)))
   (define ret
 	(apply make-txbundle
 		   (raylib:load-render-texture 640 480)
+		   (load-atlas '("bullet1.png" "bullet2.png" "bullet3.png"
+						 "bullet4.png" "bullet5.png" "bullet6.png"
+						 "bullet_music.png" "bullet_fireball.png"
+						 "bullet_ball_huge.png") 1024)
 		   (map ltex '("reimu.png"
 					   "enemy1.png"
 					   "ui_bg.png"
@@ -189,7 +239,8 @@
   (define rtd (record-type-descriptor txbundle))
   (define num-textures (vlen (record-type-field-names rtd)))
   (raylib:unload-render-texture (txbundle-render-target textures))
-  (do [(i 1 (1+ i))] ;; skip render target
+  (raylib:unload-texture (atlas-texture (txbundle-bullet-atlas textures)))
+  (do [(i 2 (1+ i))] ;; skip non-textures
 	  [(>= i num-textures)]
 	(raylib:unload-texture ((record-accessor rtd i) textures))))
 
