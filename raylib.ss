@@ -21,6 +21,7 @@
 		  load-texture-from-image image-width image-height set-window-icon
 		  load-texture unload-texture texture-width texture-height
 		  draw-texture-rec draw-texture-rec-fix draw-texture draw-texture-pro
+		  draw-texture-pro-fix
 		  load-font load-font-ex unload-font
 		  is-key-down get-key-pressed set-exit-key is-key-pressed is-key-released
 		  get-key-name is-gamepad-available get-gamepad-name
@@ -448,6 +449,20 @@
 	 global-rectangle
 	 (rectangle-x src) (rectangle-y src)
 	 (rectangle-width src) (rectangle-height src))
+	(load-global-rectangle
+	 global-rectangle2
+	 (rectangle-x dest) (rectangle-y dest)
+	 (rectangle-width dest) (rectangle-height dest))
+	(load-global-vector2 global-vector2 (v2x origin) (v2y origin))
+	(load-global-color global-color rgba)
+	(draw-texture-pro0 tex global-rectangle global-rectangle2
+					   global-vector2 rotation global-color))
+  ;; u/v/w/h should be fixnums
+  (define (draw-texture-pro-fix tex u v w h dest origin rotation rgba)
+	(load-global-rectangle
+	 global-rectangle
+	 (fixnum->flonum u) (fixnum->flonum v)
+	 (fixnum->flonum w) (fixnum->flonum h))
 	(load-global-rectangle
 	 global-rectangle2
 	 (rectangle-x dest) (rectangle-y dest)

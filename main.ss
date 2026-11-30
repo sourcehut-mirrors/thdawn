@@ -554,8 +554,8 @@
    (raylib:rotatef (todeg rotation) 0.0 0.0 1.0)
    ;; rotate about the left edge, halfway down
    (raylib:translatef 0.0 (fl- radius) 0.0)
-   (raylib:draw-texture-pro
-	texture (make-rectangle (fx2fl u) (fx2fl v) (fx2fl w) (fx2fl h))
+   (raylib:draw-texture-pro-fix
+	texture u v w h
 	(make-rectangle 0.0 0.0 length (fl* radius 2.0))
 	v2zero 0.0 -1))
   (when shine-sprite
@@ -586,8 +586,8 @@
 (define (draw-sprite-pro textures sprite-id dest color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
   (define-values (texture u v w h) (sprite-texture-and-bounds textures data))
-  (raylib:draw-texture-pro
-   texture (make-rectangle (fx2fl u) (fx2fl v) (fx2fl w) (fx2fl h))
+  (raylib:draw-texture-pro-fix
+   texture u v w h
    dest v2zero 0.0 color))
 
 (define (draw-sprite-with-rotation textures sprite-id rotation x y color)
@@ -603,8 +603,8 @@
 (define (draw-sprite-pro-with-rotation textures sprite-id rotation dest color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
   (define-values (texture u v w h) (sprite-texture-and-bounds textures data))
-  (raylib:draw-texture-pro
-   texture (make-rectangle (fx2fl u) (fx2fl v) (fx2fl w) (fx2fl h)) dest
+  (raylib:draw-texture-pro-fix
+   texture u v w h dest
    (vec2 (/ (rectangle-width dest) 2.0) (/ (rectangle-height dest) 2.0))
    rotation color))
 
@@ -962,23 +962,21 @@
 		((menu-item-on-select (vnth opts selected)) self)
 		(title-gui-selected-option-set! self (sub1 (vlen opts))))]))
 
-(define title-img-bounds (make-rectangle 0.0 0.0 576.0 324.0))
 (define screen-bounds (make-rectangle 0.0 0.0 640.0 480.0))
-(define screen-bounds-flip-y (make-rectangle 0.0 0.0 640.0 -480.0))
 (define (draw-title-bg textures tint)
   (raylib:clear-background #x000000ff)
-  (raylib:draw-texture-pro (txbundle-title1 textures)
-						   title-img-bounds
-						   screen-bounds
-						   v2zero 0.0 tint)
-  (raylib:draw-texture-pro (txbundle-title2 textures)
-						   title-img-bounds
-						   (make-rectangle -150.0 -30.0 1152.0 648.0)
-						   v2zero 0.0 tint)
-  (raylib:draw-texture-pro (txbundle-title4 textures)
-						   title-img-bounds
-						   screen-bounds
-						   v2zero 0.0 tint))
+  (raylib:draw-texture-pro-fix
+   (txbundle-title1 textures)
+   0 0 576 324 screen-bounds
+   v2zero 0.0 tint)
+  (raylib:draw-texture-pro-fix
+   (txbundle-title2 textures)
+   0 0 576 324 (make-rectangle -150.0 -30.0 1152.0 648.0)
+   v2zero 0.0 tint)
+  (raylib:draw-texture-pro-fix
+   (txbundle-title4 textures)
+   0 0 576 324 screen-bounds
+   v2zero 0.0 tint))
 
 (define (title-render self textures fonts)
   (define version-str (string-append "Version " (game-version)
@@ -3277,11 +3275,11 @@
 		   (let* ([t (/ age max-age)]
 				  [alpha (eround (lerp 255 128 (ease-in-quad t)))]
 				  [age (quotient age 3)]
-				  [v (if (fx< age 4) 0.0 64.0)]
-				  [u (fx2fl (* 64 (fxmod age 4)))])
-			 (raylib:draw-texture-pro
+				  [v (if (fx< age 4) 0 64)]
+				  [u (* 64 (fxmod age 4))])
+			 (raylib:draw-texture-pro-fix
 			  (txbundle-bulletcancel textures)
-			  (make-rectangle u v 64.0 64.0)
+			  u v 64 64
 			  (make-rectangle (- render-x 24.0) (- render-y 24.0) 48.0 48.0)
 			  v2zero 0.0 (override-alpha -1 alpha))))
 		  ([itemvalue]
@@ -3350,9 +3348,9 @@
 					  [else 1.0])]
 				  [dy (lerp -20.0 0.0 t)]
 				  [alpha (eround (* 255 t))])
-			 (raylib:draw-texture-pro
+			 (raylib:draw-texture-pro-fix
 			  (txbundle-titlecard textures)
-			  (make-rectangle 0.0 0.0 1353.0 102.0)
+			  0 0 1353 102
 			  (make-rectangle 53.875 (fl+ 80.0 dy) 338.25 25.5)
 			  v2zero 0.0 (fxior #xffffff00 alpha))))
 		  ([stage-blurb]
@@ -4634,8 +4632,8 @@
 				[(boss-doremi) (txbundle-portrait-doremi textures)]
 				[(boss-hazuki) (txbundle-portrait-hazuki textures)]
 				[(boss-aiko) (txbundle-portrait-aiko textures)])]
-		 [width (fx2fl (raylib:texture-width tex))]
-		 [height (fx2fl (raylib:texture-height tex))]
+		 [width (raylib:texture-width tex)]
+		 [height (raylib:texture-height tex)]
 		 [scale (if (eq? (enmtype boss-aiko) (enm-type spellcaster))
 					(if (fx< elapsed-frames 90)
 						1.0
@@ -4681,10 +4679,10 @@
 	(raylib:with-matrix
 	 (raylib:translatef x y 0.0)
 	 (raylib:scalef scale scale 1.0)
-	 (raylib:draw-texture-pro
-	  tex (make-rectangle 0.0 0.0 width height)
-	  (make-rectangle (fl/ width 3.75 -2.0) (fl/ height 3.75 -2.0)
-					  (fl/ width 3.75) (fl/ height 3.75))
+	 (raylib:draw-texture-pro-fix
+	  tex 0 0 width height
+	  (make-rectangle (/ width 3.75 -2.0) (/ height 3.75 -2.0)
+					  (/ width 3.75) (/ height 3.75))
 	  v2zero 0.0
 	  (fxior #xffffff00 alpha)))))
 
@@ -4703,8 +4701,8 @@
 					 [(hazuki) (txbundle-portrait-hazuki textures)]
 					 [(doremi) (txbundle-portrait-doremi textures)]
 					 [(aiko) (txbundle-portrait-aiko textures)]))
-	   (define width (fx2fl (raylib:texture-width tex)))
-	   (define height (fx2fl (raylib:texture-height tex)))
+	   (define width (raylib:texture-width tex))
+	   (define height (raylib:texture-height tex))
 	   (define x (case id [(hazuki) 75.0] [(doremi) 225.0] [(aiko) 375.0]))
 	   (define y (case id
 				   [(hazuki aiko)
@@ -4715,11 +4713,11 @@
 					(inexact (lerp (+ 250 playfield-min-render-y)
 								   (+ 150 playfield-min-render-y)
 								   (/ elapsed-frames 120)))]))
-	   (raylib:draw-texture-pro
-		tex (make-rectangle 0.0 0.0 width height)
-		(make-rectangle (fl+ x (fl/ width 3.75 -2.0))
-						(fl+ y (fl/ height 3.75 -2.0))
-						(fl/ width 3.75) (fl/ height 3.75))
+	   (raylib:draw-texture-pro-fix
+		tex 0 0 width height
+		(make-rectangle (fl+ x (/ width 3.75 -2.0))
+						(fl+ y (/ height 3.75 -2.0))
+						(/ width 3.75) (/ height 3.75))
 		v2zero 0.0
 		(fxior #xffffff00 alpha)))
 	 '(hazuki aiko doremi))))
@@ -4839,9 +4837,9 @@
 					[(color) (if (fl< player-y 80.0)
 								 #xffffff80 -1)])
 		;; TODO: scissor when outside of playfield
-		(raylib:draw-texture-pro
+		(raylib:draw-texture-pro-fix
 		 (txbundle-boss-ui textures)
-		 (make-rectangle 0.0 0.0 256.0 36.0)
+		 0 0 256 36
 		 (make-rectangle (- playfield-max-render-x 256.0) (- spy 5.0) 256.0 36.0)
 		 v2zero 0.0 color)
 		(raylib:draw-text-ex
@@ -4858,7 +4856,6 @@
 				 (fx2fl (+ playfield-max-y playfield-render-offset-y 2))
 				 #xffffffc0)))
 
-(define dialog-src-bounds (make-rectangle 0.0 0.0 368.0 60.0))
 (define dialog-dest-bounds
   (make-rectangle
    (fx2fl playfield-min-render-x)
@@ -4879,15 +4876,15 @@
   (define (draw-reimu-dialogue)
 	(when (dialogue-ctx-reimu-spoken dctx)
 	  (let* ([tex (txbundle-portrait-reimu textures)]
-			 [width (fx2fl (raylib:texture-width tex))]
-			 [height (fx2fl (raylib:texture-height tex))])
+			 [width (raylib:texture-width tex)]
+			 [height (raylib:texture-height tex)])
 		(raylib:with-matrix
 		 (raylib:translatef
 		  (if speaker-reimu 160.0 130.0) (if speaker-reimu 250.0 280.0) 0.0)
-		 (raylib:draw-texture-pro
-		  tex (make-rectangle 0.0 0.0 width height)
-		  (make-rectangle (fl/ width 4.0 -2.0) (fl/ height 4.0 -2.0)
-						  (fl/ width 4.0) (fl/ height 4.0))
+		 (raylib:draw-texture-pro-fix
+		  tex 0 0 width height
+		  (make-rectangle (/ width 4.0 -2.0) (/ height 4.0 -2.0)
+						  (/ width 4.0) (/ height 4.0))
 		  v2zero 0.0
 		  (if speaker-reimu -1 #xa0a0a0ff))))))
   (define (draw-enemy-dialogue)
@@ -4899,15 +4896,15 @@
 				[(doremi) (txbundle-portrait-doremi textures)]
 				[(hazuki) (txbundle-portrait-hazuki textures)]
 				[(aiko) (txbundle-portrait-aiko textures)])]
-			 [width (fx2fl (raylib:texture-width tex))]
-			 [height (fx2fl (raylib:texture-height tex))])
+			 [width (raylib:texture-width tex)]
+			 [height (raylib:texture-height tex)])
 		(raylib:with-matrix
 		 (raylib:translatef
 		  (if speaker-reimu 350.0 320.0) (if speaker-reimu 280.0 250.0) 0.0)
-		 (raylib:draw-texture-pro
-		  tex (make-rectangle 0.0 0.0 width height)
-		  (make-rectangle (fl/ width 4.0 -2.0) (fl/ height 4.0 -2.0)
-						  (fl/ width 4.0) (fl/ height 4.0))
+		 (raylib:draw-texture-pro-fix
+		  tex 0 0 width height
+		  (make-rectangle (/ width 4.0 -2.0) (/ height 4.0 -2.0)
+						  (/ width 4.0) (/ height 4.0))
 		  v2zero 0.0
 		  (if speaker-reimu #xa0a0a0ff -1))))))
   ;; draw whoever is not talking first so they're on the bottom
@@ -4920,9 +4917,9 @@
    (rectangle-width dialog-dest-bounds)
    (rectangle-height dialog-dest-bounds)
    #x939393a0)
-  (raylib:draw-texture-pro
+  (raylib:draw-texture-pro-fix
    (txbundle-dialog-box textures)
-   dialog-src-bounds
+   0 0 368 60
    dialog-dest-bounds
    v2zero 0.0 -1)
   (raylib:draw-text-ex
@@ -5069,9 +5066,9 @@
 	  (draw-sprite textures 'bomb-two-thirds
 				   (+ start-x (* 16.0 whole-bombs)) y -1)]))
 
-  (raylib:draw-texture-pro
+  (raylib:draw-texture-pro-fix
    (txbundle-logo-square textures)
-   (make-rectangle 0.0 0.0 250.0 250.0)
+   0 0 250 250
    (make-rectangle 465.5 310.0 125.0 125.0)
    v2zero 0.0 -1)
   (when show-hitboxes
@@ -5174,19 +5171,16 @@
 	  [(doremi) (txbundle-spellbg-doremi textures)]
 	  [(hazuki) (txbundle-spellbg-hazuki textures)]
 	  [(aiko) (txbundle-spellbg-aiko textures)]))
-  (define src
-	(make-rectangle
-	 0.0 0.0
-	 (fx2fl (raylib:texture-width tex))
-	 (fx2fl (raylib:texture-height tex))))
+  (define width (raylib:texture-width tex))
+  (define height (raylib:texture-height tex))
   (define scale
 	(case id
 	  [(group) (fl/ 1.0 1.8)]
 	  [(doremi) (fl/ 1.0 1.7)]
 	  [(hazuki) (fl/ 1.0 1.15)]
 	  [(aiko) (fl/ 1.0 1.75)]))
-  (let* ([scaledw (fl* (rectangle-width src) scale)]
-		 [scaledh (fl* (rectangle-height src) scale)]
+  (let* ([scaledw (fl* (fx2fl width) scale)]
+		 [scaledh (fl* (fx2fl height) scale)]
 		 [dest (make-rectangle
 				(fl/ scaledw -2.0) (fl/ scaledh -2.0)
 				scaledw scaledh)]
@@ -5200,8 +5194,8 @@
 	  (fl- finaly (rectangle-y dest))
 	  0.0)
 	 (raylib:rotatef (flmod (fl/ (fx2fl frames) 2.0) 360.0) 0.0 0.0 1.0)
-	 (raylib:draw-texture-pro
-	  tex src dest v2zero 0.0
+	 (raylib:draw-texture-pro-fix
+	  tex 0 0 width height dest v2zero 0.0
 	  (fxlogior #xc0c0c000 alpha)))))
 
 (define background-draw-bounds
@@ -5355,7 +5349,7 @@
 
   (raylib:begin-drawing)
   (raylib:clear-background #x000000ff)
-  (raylib:draw-texture-pro
+  (raylib:draw-texture-pro-fix
    render-texture-inner
    ;; why negative height?
    ;; raylib is origin-at-top-left, and all our code from before render targets
@@ -5365,7 +5359,8 @@
    ;; here flips it again to correct for that. It's unfortunate that in
    ;; trying to paper over an OpenGL design choice, Raylib actually introduces
    ;; another mismatch.
-   screen-bounds-flip-y (draw-bounds (assqdr 'window-mode config)) v2zero 0.0 -1)
+   0 0 640 -480
+   (draw-bounds (assqdr 'window-mode config)) v2zero 0.0 -1)
   (raylib:end-drawing))
 
 (include "stage.ss")
