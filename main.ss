@@ -1719,7 +1719,7 @@
 		(setting-gui-selected-option-set! self 0))]))
 (define (setting-gui-tick self)
   (define selected (setting-gui-selected-option self))
-  (when (and (fx= selected 3) (fxzero? (fxmod true-frames 90)))
+  (when (and (fx= selected 4) (fxzero? (fxmod true-frames 90)))
 	(raylib:play-sound (sebundle-playerdie sounds))))
 (define (setting-render self textures fonts)
   (define items (setting-gui-menu-options self))
