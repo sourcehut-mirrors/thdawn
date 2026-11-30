@@ -211,9 +211,7 @@
 	(symbol-hashtable-set!
 	 ret type
 	 (make-sprite-descriptor accessor
-							 (make-rectangle
-							  (fx2fl x) (fx2fl y)
-							  (fx2fl width) (fx2fl height))
+							 (fxvector x y width height)
 							 shift)))
   (define (make-vertical-group prefix elems accessor x y width height shift)
 	(for-each-indexed
@@ -470,6 +468,14 @@
   (make 'boss-aiko txbundle-sprite-aiko 0 0 64 96 (vec2 -32.0 -48.0))
   ret))
 
+(define (sprite-texture-and-bounds textures data)
+  (define bounds (sprite-descriptor-bounds data))
+  (values ((sprite-descriptor-tx-accessor data) textures)
+		  (make-rectangle (fx2fl (fxvector-ref bounds 0))
+						  (fx2fl (fxvector-ref bounds 1))
+						  (fx2fl (fxvector-ref bounds 2))
+						  (fx2fl (fxvector-ref bounds 3)))))
+
 (define current-stage-ctx #f)
 
 (define-syntax (define-stage-accessor stx)
@@ -517,14 +523,14 @@
 (define (draw-laser-sprite textures sprite-id x y length radius
 						   rotation shine-sprite)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (raylib:with-matrix
    (raylib:translatef x y 0.0)
    (raylib:rotatef (todeg rotation) 0.0 0.0 1.0)
    ;; rotate about the left edge, halfway down
    (raylib:translatef 0.0 (fl- radius) 0.0)
    (raylib:draw-texture-pro
-	((sprite-descriptor-tx-accessor data) textures)
-	(sprite-descriptor-bounds data)
+	texture bounds
 	(make-rectangle 0.0 0.0 length (fl* radius 2.0))
 	v2zero 0.0 -1))
   (when shine-sprite
@@ -535,19 +541,19 @@
 
 (define (draw-sprite textures sprite-id x y color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (define cshift (sprite-descriptor-center-shift data))
   (raylib:draw-texture-rec
-   ((sprite-descriptor-tx-accessor data) textures)
-   (sprite-descriptor-bounds data)
+   texture bounds
    (fl+ x (v2x cshift)) (fl+ y (v2y cshift))
    color))
 
 (define (draw-sprite-mirror-x textures sprite-id x y color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
-  (define bounds (sprite-descriptor-bounds data))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (define cshift (sprite-descriptor-center-shift data))
   (raylib:draw-texture-rec
-   ((sprite-descriptor-tx-accessor data) textures)
+   texture
    (make-rectangle (rectangle-x bounds) (rectangle-y bounds)
 				   (- (rectangle-width bounds)) (rectangle-height bounds))
    (fl+ x (v2x cshift)) (fl+ y (v2y cshift))
@@ -555,47 +561,39 @@
 
 (define (draw-sprite-pro textures sprite-id dest color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (raylib:draw-texture-pro
-   ((sprite-descriptor-tx-accessor data) textures)
-   (sprite-descriptor-bounds data)
-   dest
-   v2zero 0.0 color))
+   texture bounds
+   dest v2zero 0.0 color))
 
 (define (draw-sprite-with-rotation textures sprite-id rotation x y color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (define center-shift (sprite-descriptor-center-shift data))
   (raylib:with-matrix
    (raylib:translatef x y 0.0)
    (raylib:rotatef rotation 0.0 0.0 1.0)
    (raylib:translatef (v2x center-shift) (v2y center-shift) 0.0)
-   (raylib:draw-texture-rec
-	((sprite-descriptor-tx-accessor data) textures)
-	(sprite-descriptor-bounds data)
-	0.0 0.0
-	color)))
+   (raylib:draw-texture-rec texture bounds 0.0 0.0 color)))
 
 (define (draw-sprite-pro-with-rotation textures sprite-id rotation dest color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (raylib:draw-texture-pro
-   ((sprite-descriptor-tx-accessor data) textures)
-   (sprite-descriptor-bounds data) dest
+   texture bounds dest
    (vec2 (/ (rectangle-width dest) 2.0) (/ (rectangle-height dest) 2.0))
    rotation color))
 
 (define (draw-sprite-with-scale-rotation textures sprite-id rotation scale x y color)
   (define data (symbol-hashtable-ref sprite-data sprite-id #f))
+  (define-values (texture bounds) (sprite-texture-and-bounds textures data))
   (define center-shift (sprite-descriptor-center-shift data))
   (raylib:with-matrix
    (raylib:translatef x y 0.0)
    (raylib:rotatef (inexact rotation) 0.0 0.0 1.0)
    (raylib:scalef scale scale 1.0)
    (raylib:translatef (v2x center-shift) (v2y center-shift) 0.0)
-   (raylib:draw-texture-rec
-	((sprite-descriptor-tx-accessor data) textures)
-	(sprite-descriptor-bounds data)
-	0.0 0.0
-	color))
-  )
+   (raylib:draw-texture-rec texture bounds 0.0 0.0 color)))
 
 (define (packcolor r g b a)
   (fxlogior (fxsll r 24) (fxsll g 16) (fxsll b 8) a))
