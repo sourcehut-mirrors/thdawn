@@ -1302,27 +1302,30 @@
 		 (when (= (add1 pos) name-max)
 		   (nameinput-gui-selected-option-set!
 			gui (sub1 (vlen (nameinput-gui-menu-options gui)))))))))
+  (define menu-options
+	(vector-append
+	 (list->vector (map (λ (i)
+						  (mk-option (integer->char (+ i (char->integer #\A)))))
+						(iota 26)))
+	 (list->vector (map (λ (i)
+						  (mk-option (integer->char (+ i (char->integer #\a)))))
+						(iota 26)))
+	 (list->vector (map (λ (i)
+						  (mk-option (integer->char (+ i (char->integer #\0)))))
+						(iota 10)))
+	 (vector-map mk-option '#(#\? #\! #\# #\* #\. #\[ #\]
+							  #\+ #\- #\= #\< #\> #\/ #\\ #\~
+							  #\space))
+	 (vector (make-menu-item
+			  (thunk "Done")
+			  on-complete))))
   (string-copy! prefill-name 0 name 0 (string-length prefill-name))
   (make-nameinput-gui
    nameinput-handle-input values nameinput-render
    name (string-length prefill-name)
-   (vector-append
-	(list->vector (map (λ (i)
-						 (mk-option (integer->char (+ i (char->integer #\A)))))
-					   (iota 26)))
-	(list->vector (map (λ (i)
-						 (mk-option (integer->char (+ i (char->integer #\a)))))
-					   (iota 26)))
-	(list->vector (map (λ (i)
-						 (mk-option (integer->char (+ i (char->integer #\0)))))
-					   (iota 10)))
-	(vector-map mk-option '#(#\? #\! #\# #\* #\. #\[ #\]
-							 #\+ #\- #\= #\< #\> #\/ #\\ #\~
-							 #\space))
-	(vector (make-menu-item
-			 (thunk "Done")
-			 on-complete)))
-   0))
+   menu-options
+   ;; preselect Done if full length name prefilled
+   (if (= (string-length prefill-name) name-max) (fx1- (vlen menu-options)) 0)))
 (define (nameinput-final-name ni-gui)
   (if (zero? (nameinput-gui-position ni-gui))
 	  "Nanashi"
