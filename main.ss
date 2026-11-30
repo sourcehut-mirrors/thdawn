@@ -194,6 +194,9 @@
 (define-record-type sprite-descriptor
   (fields
    tx-accessor
+   ;; if present, then tx-accessor must point to an atlas, and the subid
+   ;; is further used to index into the atlas' locations map to get a base offset
+   subid
    bounds
    center-shift)
   (sealed #t))
@@ -207,33 +210,45 @@
   (define shift16 (vec2 -16.0 -16.0))
   (define shift24 (vec2 -24.0 -24.0))
   (define shift32 (vec2 -32.0 -32.0))
-  (define (make type accessor x y width height shift)
-	(symbol-hashtable-set!
-	 ret type
-	 (make-sprite-descriptor accessor
-							 (fxvector x y width height)
-							 shift)))
-  (define (make-vertical-group prefix elems accessor x y width height shift)
-	(for-each-indexed
-	 (λ (i elem)
-	   (define type
-		 (string->symbol (string-append
-						  (symbol->string prefix)
-						  "-"
-						  (symbol->string elem))))
-	   (make type accessor x (+ y (* i height)) width height shift))
-	 elems))
+  (define make
+	(case-lambda
+	  [(type accessor x y width height shift)
+	   (make type accessor #f x y width height shift)]
+	  [(type accessor subid x y width height shift)
+	   (symbol-hashtable-set!
+		ret type
+		(make-sprite-descriptor accessor subid
+								(fxvector x y width height)
+								shift))]))
+  (define make-vertical-group
+	(case-lambda
+	  [(prefix elems accessor x y width height shift)
+	   (make-vertical-group prefix elems accessor #f x y width height shift)]
+	  [(prefix elems accessor subid x y width height shift)
+	   (for-each-indexed
+		(λ (i elem)
+		  (define type
+			(string->symbol (string-append
+							 (symbol->string prefix)
+							 "-"
+							 (symbol->string elem))))
+		  (make type accessor subid x (+ y (* i height)) width height shift))
+		elems)]))
   ;; skip double the space between each member of the group
-  (define (make-vertical-group-skip prefix elems accessor x y width height shift)
-	(for-each-indexed
-	 (λ (i elem)
-	   (define type
-		 (string->symbol (string-append
-						  (symbol->string prefix)
-						  "-"
-						  (symbol->string elem))))
-	   (make type accessor x (+ y (* 2 i height)) width height shift))
-	 elems))
+  (define make-vertical-group-skip
+	(case-lambda
+	  [(prefix elems accessor x y width height shift)
+	   (make-vertical-group-skip prefix elems accessor #f x y width height shift)]
+	  [(prefix elems accessor subid x y width height shift)
+	   (for-each-indexed
+		(λ (i elem)
+		  (define type
+			(string->symbol (string-append
+							 (symbol->string prefix)
+							 "-"
+							 (symbol->string elem))))
+		  (make type accessor subid x (+ y (* 2 i height)) width height shift))
+		elems)]))
   ;; lasers
   (for-each-indexed
    (λ (i color)
@@ -244,85 +259,85 @@
   ;; bullets
   (make-vertical-group-skip
    'pellet basic-colors
-   txbundle-bullet2 176 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet2 176 0 16 16 shift8)
   (make-vertical-group-skip
    'rice basic-colors
-   txbundle-bullet2 160 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet2 160 0 16 16 shift8)
   (make-vertical-group-skip
    'small-star basic-colors
-   txbundle-bullet2 96 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet2 96 0 16 16 shift8)
   (make-vertical-group
    'big-star basic-colors
-   txbundle-bullet2 224 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet2 224 0 32 32 shift16)
   (make-vertical-group
    'preimg basic-colors
-   txbundle-bullet1 80 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet1 80 0 32 32 shift16)
   (make-vertical-group
    'butterfly basic-colors
-   txbundle-bullet1 112 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet1 112 0 32 32 shift16)
   (make-vertical-group
    'ellipse basic-colors
-   txbundle-bullet1 224 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet1 224 0 32 32 shift16)
   (make-vertical-group-skip
    'arrowhead basic-colors
-   txbundle-bullet1 0 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet1 0 0 16 16 shift8)
   (make-vertical-group-skip
    'amulet basic-colors
-   txbundle-bullet1 152 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet1 152 0 16 16 shift8)
   (make-vertical-group
    'glow-ball basic-colors
-   txbundle-bullet4 64 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet4 64 0 32 32 shift16)
   (make-vertical-group
    'small-ball basic-colors
-   txbundle-bullet1 176 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet1 176 0 32 32 shift16)
   (make-vertical-group
    'medium-ball basic-colors
-   txbundle-bullet2 192 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet2 192 0 32 32 shift16)
   (make-vertical-group
    'ice-shard basic-colors
-   txbundle-bullet2 128 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet2 128 0 16 16 shift8)
   (make-vertical-group
    'knife basic-colors
-   txbundle-bullet3 0 0 32 32 (vec2 -15.0 -16.0))
+   txbundle-bullet-atlas 'bullet3 0 0 32 32 (vec2 -15.0 -16.0))
   (make-vertical-group-skip
    'bacteria basic-colors
-   txbundle-bullet3 48 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet3 48 0 16 16 shift8)
   (make-vertical-group-skip
    'kunai basic-colors
-   txbundle-bullet3 80 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet3 80 0 16 16 shift8)
   (make-vertical-group
    'droplet basic-colors
-   txbundle-bullet3 112 0 16 16 shift8)
+   txbundle-bullet-atlas 'bullet3 112 0 16 16 shift8)
   (make-vertical-group
    'heart basic-colors
-   txbundle-bullet4 128 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet4 128 0 32 32 shift16)
   (make-vertical-group
    'border-ball basic-colors
-   txbundle-bullet4 224 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet4 224 0 32 32 shift16)
   (make-vertical-group
    'arrow basic-colors
-   txbundle-bullet4 96 0 32 32 (vec2 -24.0 -16.0)) ;; also too big
+   txbundle-bullet-atlas 'bullet4 96 0 32 32 (vec2 -24.0 -16.0)) ;; also too big
   (make-vertical-group
    'rest basic-colors
-   txbundle-bullet6 192 0 32 32 shift16)
+   txbundle-bullet-atlas 'bullet6 192 0 32 32 shift16)
 
-  (make 'glow-orb-red txbundle-bullet5 0 0 64 64 shift32)
-  (make 'glow-orb-green txbundle-bullet5 0 64 64 64 shift32)
-  (make 'glow-orb-magenta txbundle-bullet5 64 0 64 64 shift32)
-  (make 'glow-orb-yellow txbundle-bullet5 64 64 64 64 shift32)
-  (make 'glow-orb-blue txbundle-bullet5 0 128 0 64 shift32)
-  (make 'glow-orb-orange txbundle-bullet5 128 64 64 64 shift32)
-  (make 'glow-orb-cyan txbundle-bullet5 192 0 64 64 shift32)
-  (make 'glow-orb-white txbundle-bullet5 192 64 64 64 shift32)
+  (make 'glow-orb-red txbundle-bullet-atlas 'bullet5 0 0 64 64 shift32)
+  (make 'glow-orb-green txbundle-bullet-atlas 'bullet5 0 64 64 64 shift32)
+  (make 'glow-orb-magenta txbundle-bullet-atlas 'bullet5 64 0 64 64 shift32)
+  (make 'glow-orb-yellow txbundle-bullet-atlas 'bullet5 64 64 64 64 shift32)
+  (make 'glow-orb-blue txbundle-bullet-atlas 'bullet5 0 128 0 64 shift32)
+  (make 'glow-orb-orange txbundle-bullet-atlas 'bullet5 128 64 64 64 shift32)
+  (make 'glow-orb-cyan txbundle-bullet-atlas 'bullet5 192 0 64 64 shift32)
+  (make 'glow-orb-white txbundle-bullet-atlas 'bullet5 192 64 64 64 shift32)
 
-  (make 'bubble-red txbundle-bullet-ball-huge 0 0 64 64 shift32)
-  (make 'bubble-green txbundle-bullet-ball-huge 0 64 64 64 shift32)
-  (make 'bubble-magenta txbundle-bullet-ball-huge 64 0 64 64 shift32)
-  (make 'bubble-yellow txbundle-bullet-ball-huge 64 64 64 64 shift32)
-  (make 'bubble-blue txbundle-bullet-ball-huge 128 0 64 64 shift32)
-  (make 'bubble-orange txbundle-bullet-ball-huge 128 64 64 64 shift32)
-  (make 'bubble-cyan txbundle-bullet-ball-huge 192 0 64 64 shift32)
-  (make 'bubble-white txbundle-bullet-ball-huge 192 64 64 64 shift32)
+  (make 'bubble-red txbundle-bullet-atlas 'bullet-ball-huge 0 0 64 64 shift32)
+  (make 'bubble-green txbundle-bullet-atlas 'bullet-ball-huge 0 64 64 64 shift32)
+  (make 'bubble-magenta txbundle-bullet-atlas 'bullet-ball-huge 64 0 64 64 shift32)
+  (make 'bubble-yellow txbundle-bullet-atlas 'bullet-ball-huge 64 64 64 64 shift32)
+  (make 'bubble-blue txbundle-bullet-atlas 'bullet-ball-huge 128 0 64 64 shift32)
+  (make 'bubble-orange txbundle-bullet-atlas 'bullet-ball-huge 128 64 64 64 shift32)
+  (make 'bubble-cyan txbundle-bullet-atlas 'bullet-ball-huge 192 0 64 64 shift32)
+  (make 'bubble-white txbundle-bullet-atlas 'bullet-ball-huge 192 64 64 64 shift32)
 
   (for-each-indexed
    (λ (i color)
@@ -330,7 +345,7 @@
 	 (do [(j 0 (add1 j))]
 		 [(> j 2)]
 	   (make (string->symbol (string-append "music-" color (number->string j)))
-		 txbundle-bullet-music (* 60 i) (* 32 j) 60 32 shift)))
+		 txbundle-bullet-atlas 'bullet-music (* 60 i) (* 32 j) 60 32 shift)))
    basic-colors-str)
 
   (for-each-indexed
@@ -340,7 +355,7 @@
 		 [(= j 4)]
 	   (make (string->symbol
 			  (string-append "fireball-" color (number->string j)))
-		 txbundle-fireball (* 48 i) (* 32 j) 48 32 shift)))
+		 txbundle-bullet-atlas 'bullet-fireball (* 48 i) (* 32 j) 48 32 shift)))
    basic-colors-str)
 
   ;; small fairies
@@ -469,12 +484,22 @@
   ret))
 
 (define (sprite-texture-and-bounds textures data)
+  (define atlas-or-texture ((sprite-descriptor-tx-accessor data) textures))
   (define bounds (sprite-descriptor-bounds data))
-  (values ((sprite-descriptor-tx-accessor data) textures)
-		  (make-rectangle (fx2fl (fxvector-ref bounds 0))
-						  (fx2fl (fxvector-ref bounds 1))
-						  (fx2fl (fxvector-ref bounds 2))
-						  (fx2fl (fxvector-ref bounds 3)))))
+  (if (atlas? atlas-or-texture)
+	  (let ([offset (symbol-hashtable-ref
+					 (atlas-locations atlas-or-texture)
+					 (sprite-descriptor-subid data) #f)])
+		(values (atlas-texture atlas-or-texture)
+				(make-rectangle (fx2fl (fx+ (car offset) (fxvector-ref bounds 0)))
+								(fx2fl (fx+ (cdr offset) (fxvector-ref bounds 1)))
+								(fx2fl (fxvector-ref bounds 2))
+								(fx2fl (fxvector-ref bounds 3)))))
+	  (values atlas-or-texture
+			  (make-rectangle (fx2fl (fxvector-ref bounds 0))
+							  (fx2fl (fxvector-ref bounds 1))
+							  (fx2fl (fxvector-ref bounds 2))
+							  (fx2fl (fxvector-ref bounds 3))))))
 
 (define current-stage-ctx #f)
 

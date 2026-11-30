@@ -165,7 +165,6 @@
 	  atlas-cpu (cdr item) (packed-x location) (packed-y location) -1)
 	 (raylib:unload-image (cdr item)))
    packing)
-  (raylib:export-image atlas-cpu "debug_atlas.png")
   (let ([texture (raylib:load-texture-from-image atlas-cpu)])
 	(raylib:unload-image atlas-cpu)
 	(make-atlas texture locations)))
@@ -177,12 +176,9 @@
    ;; everything else a texture
    reimu enemy1 hud
    misc item
-   bullet1 bullet2 bullet3 bullet4 bullet5 bullet6
-   bullet-music fireball
    bg1 bg2 bg3 bg4
    title1 title2 title4
    bulletcancel hint
-   bullet-ball-huge
    laser1 laser2 laser3 laser4
    magicircle boss boss-flip boss-ui dialog-box wisp
    spellbg-aiko spellbg-group spellbg-doremi spellbg-hazuki
@@ -205,14 +201,10 @@
 					   "enemy1.png"
 					   "ui_bg.png"
 					   "misc.png" "item.png"
-					   "bullet1.png" "bullet2.png" "bullet3.png"
-					   "bullet4.png" "bullet5.png" "bullet6.png"
-					   "bullet_music.png" "bullet_fireball.png"
 					   "background_1.png" "background_2.png"
 					   "background_3.png" "background_4.png"
 					   "title_1.png" "title_2.png" "title_4.png"
 					   "etbreak.png" "hint.png"
-					   "bullet_ball_huge.png"
 					   "laser1.png" "laser2.png" "laser3.png" "laser4.png"
 					   "eff_magicsquare.png" "boss.png" "boss_rot.png"
 					   "boss_ui.png" "dialog_box.png" "wisp.png"
