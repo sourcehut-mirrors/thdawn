@@ -963,7 +963,7 @@
 		(title-gui-selected-option-set! self (sub1 (vlen opts))))]))
 
 (define screen-bounds (make-rectangle 0.0 0.0 640.0 480.0))
-(define (draw-title-bg textures tint)
+(define (draw-title-bg textures tint animate)
   (raylib:clear-background #x000000ff)
   (raylib:draw-texture-pro-fix
    (txbundle-title1 textures)
@@ -971,17 +971,26 @@
    v2zero 0.0 tint)
   (raylib:draw-texture-pro-fix
    (txbundle-title2 textures)
-   0 0 576 324 (make-rectangle -150.0 -30.0 1152.0 648.0)
+   0 0 576 324 (make-rectangle -150.0 -90.0 1152.0 648.0)
    v2zero 0.0 tint)
   (raylib:draw-texture-pro-fix
    (txbundle-title4 textures)
-   0 0 576 324 screen-bounds
-   v2zero 0.0 tint))
+   0 0 576 324
+   (if animate
+	   (if (fx< (fxmod true-frames 180) 90)
+		   (make-rectangle -50.0 0.0 640.0 480.0)
+		   (make-rectangle 40.0 -10.0 640.0 480.0))
+	   screen-bounds)
+   v2zero 0.0 tint)
+  )
 
 (define (title-render self textures fonts)
   (define version-str (string-append "Version " (game-version)
 									 "; made with <3 by williewillus"))
-  (draw-title-bg textures -1)
+  (draw-title-bg textures -1 #t)
+  (raylib:draw-texture-rec-fix
+   (txbundle-logo-title textures)
+   0 0 400 144 200.0 200.0 -1)
   (render-ingame-menu
    (fontbundle-bubblegum40 fonts)
    (title-gui-menu-options self) (title-gui-selected-option self)
@@ -998,7 +1007,7 @@
 (define want-quit #f)
 (define (mk-title-gui)
   (make-title-gui
-   title-handle-input values title-render
+   title-handle-input values (lazify title-render)
    (vector
 	(make-menu-item
 	 (thunk "Game Start")
@@ -1272,7 +1281,7 @@
 	 (fontbundle-sharetechmono40 fonts)
 	 (make-string name-max #\*)
 	 40.0 0.0))
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (raylib:draw-text-ex
    (fontbundle-sharetechmono40 fonts) name
    (fl- 320.0 (fl/ width 2.0)) 100.0 40.0 0.0 -1)
@@ -1479,7 +1488,7 @@
 	(if version-warning
 		(raylib:measure-text-ex (fontbundle-cabin20 fonts) version-warning 20.0 0.0)
 		(values 0.0 0.0)))
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (raylib:draw-rectangle-lines 20 70 (- 640 40) (- 480 200) -1)
   (raylib:draw-text-ex
    (fontbundle-bubblegum40 fonts) title
@@ -1605,7 +1614,7 @@
 	(div-and-mod play-secs0 60))
   (define-values (play-hrs play-mins)
 	(div-and-mod play-mins0 60))
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (raylib:draw-text-ex bubblegum "Play Data"
 					   (fl- (/ 640.0 2.0) (fl/ title-width 2.0))
 					   15.0 40.0 0.0 -1)
@@ -1729,7 +1738,7 @@
   (define selected (setting-gui-selected-option self))
   (define start-y 100)
   (define step-y 20)
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (let*-values ([(title) "Fiddle Some Knobs"]
 				[(twidth _theight)
 				 (raylib:measure-text-ex
@@ -1862,7 +1871,7 @@
   (define selected (keyconfig-gui-selected-option self))
   (define start-y 100)
   (define step-y 20)
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (let*-values ([(title) "Fiddle Some Knobs"]
 				[(twidth _theight)
 				 (raylib:measure-text-ex
@@ -1985,7 +1994,7 @@
   (define selected (padconfig-gui-selected-option self))
   (define start-y 100)
   (define step-y 20)
-  (draw-title-bg textures #x808080ff)
+  (draw-title-bg textures #x808080ff #f)
   (let*-values ([(title) "Fiddle Some Knobs"]
 				[(twidth _theight)
 				 (raylib:measure-text-ex

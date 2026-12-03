@@ -185,7 +185,7 @@
    bosstitle-flowers creditsbg titlecard
    portrait-reimu portrait-doremi portrait-hazuki portrait-aiko
    sprite-doremi sprite-hazuki sprite-aiko
-   logo-square)
+   logo-square logo-title)
   (sealed #t))
 (define (load-textures)
   (define (ltex file)
@@ -214,7 +214,7 @@
 					   "portrait_reimu.png" "portrait_doremi.png"
 					   "portrait_hazuki.png" "portrait_aiko.png"
 					   "sprite_doremi.png" "sprite_hazuki.png" "sprite_aiko.png"
-					   "logo_square.png"))))
+					   "logo_square.png" "logo_title.png"))))
   (for-each
    (λ (txname)
 	 (define tex (txname ret))
