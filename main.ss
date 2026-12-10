@@ -934,8 +934,10 @@
 (define-record-type title-gui
   (parent gui)
   (fields
+   (mutable open-animation)
    (mutable menu-options)
-   (mutable selected-option)))
+   (mutable selected-option)
+   (mutable meteors)))
 (define (title-handle-input self inputs)
   (define edge-pressed (inputset-edge-pressed inputs))
   (define opts (title-gui-menu-options self))
@@ -984,17 +986,29 @@
    v2zero 0.0 tint)
   )
 
+(define (title-tick self)
+  (define open-anim (title-gui-open-animation self))
+  (when (fxpositive? open-anim)
+	(title-gui-open-animation-set! self (fx1- open-anim))))
+
+(define logo-lerper (bezier-cubic-easing 0.39 0.27 0.35 1.27))
 (define (title-render self textures fonts)
+  (define anim-t (inexact (- 1 (/ (title-gui-open-animation self) 60))))
+  (define fade (eround (lerp 0 255 anim-t)))
+  (define tint (packcolor fade fade fade 255))
   (define version-str (string-append "Version " (game-version)
 									 "; made with <3 by williewillus"))
-  (draw-title-bg textures -1 #t)
+  (draw-title-bg textures tint #t)
   (raylib:draw-texture-rec-fix
    (txbundle-logo-title textures)
-   0 0 400 144 200.0 200.0 -1)
+   0 0 400 144
+   200.0 (lerp 50.0 200.0 (logo-lerper anim-t))
+   (override-alpha -1 fade))
   (render-ingame-menu
    (fontbundle-bubblegum40 fonts)
    (title-gui-menu-options self) (title-gui-selected-option self)
-   40.0 180 50 30.0 255)
+   (lerp -60.0 40.0 (ease-out-cubic anim-t))
+   180 50 30.0 fade)
   (let-values ([(width height) (raylib:measure-text-ex
 								 (fontbundle-cabin20 fonts)
 								 version-str
@@ -1003,11 +1017,12 @@
 	 (fontbundle-cabin20 fonts)
 	 version-str
 	 (fl- 640.0 width 5.0) (fl- 480.0 height 5.0)
-	 20.0 0.0 -1)))
+	 20.0 0.0 tint)))
 (define want-quit #f)
 (define (mk-title-gui)
   (make-title-gui
-   title-handle-input values (lazify title-render)
+   title-handle-input title-tick (lazify title-render)
+   60
    (vector
 	(make-menu-item
 	 (thunk "Game Start")
@@ -1032,7 +1047,7 @@
 	(make-menu-item
 	 (thunk "Quit")
 	 (λ (_gui) (set! want-quit #t))))
-   0))
+   0 '()))
 
 ;; Credits are just a list of strings, some with an additional heading marker.
 ;; Each item takes a constant amount of time to slide on/off and stay on screen.
