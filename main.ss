@@ -983,13 +983,29 @@
 		   (make-rectangle -50.0 0.0 640.0 480.0)
 		   (make-rectangle 40.0 -10.0 640.0 480.0))
 	   screen-bounds)
-   v2zero 0.0 tint)
-  )
+   v2zero 0.0 tint))
 
 (define (title-tick self)
   (define open-anim (title-gui-open-animation self))
   (when (fxpositive? open-anim)
 	(title-gui-open-animation-set! self (fx1- open-anim))))
+
+(define (draw-meteor x y facing fade)
+  (define dx (flcos facing))
+  (define dy (flsin facing))
+  (define segments 12)
+  (define len-per-segment (fl/ 80.0 (fx2fl segments)))
+  (let loop ([sx x]
+			 [sy y]
+			 [i 0])
+	(let ([ex (fl+ sx (fl* len-per-segment dx))]
+		  [ey (fl+ sy (fl* len-per-segment dy))]
+		  [alpha (eround (lerp 255 16 (/ i (fx1- segments))))])
+	  (raylib:draw-line-ex
+	   sx sy
+	   ex ey 2.0 (fxior #xffffff00 (min alpha fade)))
+	  (when (fx< i (fx1- segments))
+		(loop ex ey (fx1+ i))))))
 
 (define logo-lerper (bezier-cubic-easing 0.39 0.27 0.35 1.27))
 (define (title-render self textures fonts)
@@ -999,6 +1015,7 @@
   (define version-str (string-append "Version " (game-version)
 									 "; made with <3 by williewillus"))
   (draw-title-bg textures tint #t)
+  (draw-meteor 100.0 100.0 (torad 225.0) fade)
   (raylib:draw-texture-rec-fix
    (txbundle-logo-title textures)
    0 0 400 144
