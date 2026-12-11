@@ -937,7 +937,11 @@
    (mutable open-animation)
    (mutable menu-options)
    (mutable selected-option)
-   (mutable meteors)))
+   ;; set to #f if no meteor
+   (mutable meteor-x)
+   (mutable meteor-y)
+   (mutable meteor-facing)
+   (mutable meteor-color)))
 (define (title-handle-input self inputs)
   (define edge-pressed (inputset-edge-pressed inputs))
   (define opts (title-gui-menu-options self))
@@ -987,10 +991,31 @@
 
 (define (title-tick self)
   (define open-anim (title-gui-open-animation self))
-  (when (fxpositive? open-anim)
-	(title-gui-open-animation-set! self (fx1- open-anim))))
+  (if (fxpositive? open-anim)
+	  (title-gui-open-animation-set! self (fx1- open-anim))
+	  (cond
+	   [(title-gui-meteor-x self)
+		(title-gui-meteor-x-set!
+		 self (fl+ (title-gui-meteor-x self)
+				   (fl* 5.0 (flcos (title-gui-meteor-facing self)))))
+		(title-gui-meteor-y-set!
+		 self (fl+ (title-gui-meteor-y self)
+				   (fl* 5.0 (flsin (title-gui-meteor-facing self)))))
+		(when (and (fl> (title-gui-meteor-x self) 660.0)
+				   (fl> (title-gui-meteor-y self) 500.0))
+		  (title-gui-meteor-x-set! self #f)
+		  (title-gui-meteor-y-set! self #f)
+		  (title-gui-meteor-facing-set! self #f)
+		  (title-gui-meteor-color-set! self #f))]
+	   [(fl< (roll visual-rng) 0.01)
+		(title-gui-meteor-x-set! self (fl* -50.0 (roll visual-rng)))
+		(title-gui-meteor-y-set! self (fl* -50.0 (roll visual-rng)))
+		(title-gui-meteor-facing-set!
+		 self (torad (roll-flrange visual-rng 30.0 50.0)))
+		(title-gui-meteor-color-set!
+		 self (hsv->rgba (fl* 360.0 (roll visual-rng)) 0.72 0.67))])))
 
-(define (draw-meteor x y facing fade)
+(define (draw-meteor x y facing color fade)
   (define dx (flcos facing))
   (define dy (flsin facing))
   (define segments 12)
@@ -1003,7 +1028,7 @@
 		  [alpha (eround (lerp 255 16 (/ i (fx1- segments))))])
 	  (raylib:draw-line-ex
 	   sx sy
-	   ex ey 2.0 (fxior #xffffff00 (min alpha fade)))
+	   ex ey 2.0 (fxior color (min alpha fade)))
 	  (when (fx< i (fx1- segments))
 		(loop ex ey (fx1+ i))))))
 
@@ -1016,7 +1041,11 @@
 									 "; made with <3 by williewillus"))
   (draw-title-bg textures tint #t)
   (raylib:begin-scissor 0 0 640 348)
-  (draw-meteor 370.0 370.0 (torad 225.0) fade)
+  (when (title-gui-meteor-x self)
+	(draw-meteor (title-gui-meteor-x self) (title-gui-meteor-y self)
+				 (fl+ pi (title-gui-meteor-facing self))
+				 (title-gui-meteor-color self)
+				 fade))
   (raylib:end-scissor)
   (raylib:draw-texture-rec-fix
    (txbundle-logo-title textures)
@@ -1040,7 +1069,7 @@
 (define want-quit #f)
 (define (mk-title-gui)
   (make-title-gui
-   title-handle-input title-tick (lazify title-render)
+   title-handle-input title-tick title-render
    60
    (vector
 	(make-menu-item
@@ -1066,7 +1095,7 @@
 	(make-menu-item
 	 (thunk "Quit")
 	 (λ (_gui) (set! want-quit #t))))
-   0 '()))
+   0 #f #f #f #f))
 
 ;; Credits are just a list of strings, some with an additional heading marker.
 ;; Each item takes a constant amount of time to slide on/off and stay on screen.
