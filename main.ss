@@ -1015,7 +1015,9 @@
   (define version-str (string-append "Version " (game-version)
 									 "; made with <3 by williewillus"))
   (draw-title-bg textures tint #t)
-  (draw-meteor 100.0 100.0 (torad 225.0) fade)
+  (raylib:begin-scissor 0 0 640 348)
+  (draw-meteor 370.0 370.0 (torad 225.0) fade)
+  (raylib:end-scissor)
   (raylib:draw-texture-rec-fix
    (txbundle-logo-title textures)
    0 0 400 144

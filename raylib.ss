@@ -6,7 +6,7 @@
 		  begin-texture-mode end-texture-mode
 		  load-render-texture unload-render-texture render-texture-inner
 		  begin-drawing end-drawing clear-background draw-circle-v draw-circle-lines-v
-		  draw-line draw-line-ex
+		  begin-scissor end-scissor draw-line draw-line-ex
 		  draw-text draw-text-ex measure-text-ex draw-fps
 		  draw-rectangle-rec draw-rectangle-pro draw-rectangle-lines
 		  draw-rectangle-gradient-h draw-rectangle-gradient-v draw-rectangle-rounded
@@ -154,6 +154,12 @@
 
   (define end-drawing
 	(foreign-procedure __atomic "EndDrawing" () void))
+
+  (define begin-scissor
+	(foreign-procedure __atomic "BeginScissorMode" (int int int int) void))
+
+  (define end-scissor
+	(foreign-procedure __atomic "EndScissorMode" () void))
 
   (define begin-texture-mode
 	(foreign-procedure __atomic "BeginTextureMode" ((& RenderTexture)) void))
